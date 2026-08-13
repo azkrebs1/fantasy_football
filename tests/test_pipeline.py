@@ -402,6 +402,29 @@ def test_rosters_can_fill_every_starting_slot(board):
     assert not empty, f"team 1 could not fill: {empty}"
 
 
+# --- waivers ----------------------------------------------------------------
+def test_injured_starter_is_not_the_drop_candidate(board):
+    """A one-week QUESTIONABLE tag must not make a genuine starter look
+    expendable. Ranking drop candidates on the injury-discounted weekly
+    projection did exactly that, and recommended dropping a real WR."""
+    from ffh.league import load_teams
+    from ffh.weekly.waivers import _droppable
+
+    cfg = make_config()
+    teams = load_teams(FakeESPNClient(cfg), board, cfg)
+    me = teams[0]
+
+    # Take the roster's most valuable player and tag him questionable.
+    stud = max(me.roster, key=lambda p: p.blended_points)
+    stud.injury_status = "QUESTIONABLE"
+    assert stud.availability < 1.0
+
+    order = _droppable(me, board.roster)
+    assert order[0].id != stud.id, "never drop your best player over an injury tag"
+    # He should be at the very bottom of the drop list, not near the top.
+    assert order.index(stud) > len(order) // 2
+
+
 # --- trades -----------------------------------------------------------------
 def test_trades_are_mutually_beneficial(board):
     cfg = make_config()

@@ -35,12 +35,23 @@ class WaiverTarget:
         }
 
 
-def _droppable(team: FantasyTeam, roster: RosterSettings, scorer) -> list[Player]:
-    """Players whose removal costs the least starting-lineup value."""
-    base = lineup_points(team.roster, roster, scorer)
+def _droppable(team: FantasyTeam, roster: RosterSettings) -> list[Player]:
+    """Players whose removal costs the least, ranked by rest-of-season value.
+
+    Deliberately ignores this week's injury designation. Scoring drop
+    candidates with the weekly, injury-discounted projection makes any starter
+    carrying a QUESTIONABLE tag look expendable, and the tool ends up
+    recommending you drop a genuine contributor over a one-week tag -- which is
+    how you lose a season. A player is only droppable if he doesn't help you
+    *once healthy*.
+    """
+    season_scorer = lambda p: p.blended_points  # noqa: E731 - injury-agnostic
+    base = lineup_points(team.roster, roster, season_scorer)
     scored = []
     for p in team.roster:
-        without = lineup_points([x for x in team.roster if x.id != p.id], roster, scorer)
+        without = lineup_points(
+            [x for x in team.roster if x.id != p.id], roster, season_scorer
+        )
         scored.append((base - without, p))
     scored.sort(key=lambda x: x[0])
     return [p for _, p in scored]
@@ -57,7 +68,7 @@ def rank_waivers(
     cfg = config or load_config()
     score = scorer or (lambda p: p.blended_points)
 
-    droppable = _droppable(team, roster, score)
+    droppable = _droppable(team, roster)
     drop = droppable[0] if droppable else None
     kept = [p for p in team.roster if drop is None or p.id != drop.id]
     base = lineup_points(kept, roster, score)
