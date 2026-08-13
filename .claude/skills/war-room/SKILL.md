@@ -14,7 +14,19 @@ speed and decisiveness, not thoroughness.
 2. `uv run ffh draft reset --yes` — clear any leftover log from mock drafts.
 3. Open the UI: `uv run ffh serve`, then http://127.0.0.1:8765. The user drives
    from there; you handle the reasoning the UI doesn't do.
-4. Read `research/draft-plan.md` into context now. Don't read it mid-draft.
+4. Read `research/draft-plan.md` and `research/league-book.md` into context
+   now. Don't read them mid-draft.
+
+Carry these into the draft so you're not deriving them under a clock:
+
+- Our slot is **6**: picks 6, 19, 30, 43, 54… A 12-pick gap between the first
+  and second selection, then 10. The long gap is where tier cliffs bite.
+- **WR starters are exhausted by round 5, RB by round 6.** If you're choosing
+  between comparable RB and WR early, the receiver is the scarcer asset here.
+- This league waits on QB and TE (round 6 median for both), so those positions
+  will still have bodies later — but the value does decay, so don't wait
+  forever.
+- Two keepers are off the board (Judkins, Skattebo) plus any declared since.
 
 ## The loop
 
