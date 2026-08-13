@@ -68,3 +68,33 @@ were scored on expectations), and a position-blind expectation curve that made
 VORP degenerate into "always draft the lowest-replacement position".
 
 **Open:** 10 of 12 keepers still undeclared. Draft date still unscheduled.
+
+## 2026-08-13 (later) — league book built
+
+Both research subagents hit the session limit and terminated before writing
+anything; working tree was clean, nothing to recover. Rebuilt the league-scout
+half directly instead, as `ffh research league-book` — it needs no web access,
+only the already-cached draft history, so it costs nothing to re-run.
+
+**The headline finding is counterintuitive: receiver is the tightest position
+in this league, not running back.** Starter supply exhausts at WR by round 5,
+RB round 6, QB round 8, TE round 9. Combined with 0.5 PPR, the WR2 slot is
+harder to fill late than RB2. That argues against the reflexive
+running-back-early plan from slot 6.
+
+Also measured: median round of each manager's first pick per position (this
+league waits on QB and TE — both round 6 on median), and reach relative to the
+league mean, which removes the keeper-vs-redraft-ADP offset. The spread between
+the most eager and most patient manager is only ~9 picks, so manager tendency
+is a genuine tiebreaker and nothing more.
+
+Two errors caught in the generated prose before it shipped:
+- It asserted a "flat expected-points curve at TE" by copying the QB reasoning.
+  TE actually decays to 76% and QB to 84%, so both are real trade-offs, not
+  free waits. The text now computes the decay ratio per position instead of
+  asserting it.
+- "Most aggressive: Doctor Eleven (-0.3)" was nonsense when every raw value is
+  negative. Now centred on the league mean so the sign means something.
+
+**Still outstanding:** player scouting (needs web research, so it waits for the
+limit reset), ten undeclared keepers, and no draft date on ESPN.

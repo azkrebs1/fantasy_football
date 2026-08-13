@@ -702,6 +702,30 @@ def research_run(
         console.print(f"\n[dim]saved -> {save_report(text)}[/dim]")
 
 
+@research_app.command("league-book")
+def research_league_book(
+    save: bool = typer.Option(True, "--save/--no-save"),
+) -> None:
+    """Profile the other managers from five seasons of their real drafts.
+
+    When each of them takes their first QB/RB/WR/TE, how fast each position
+    leaves the board, and what that means for our picks. Writes
+    research/league-book.md.
+    """
+    cfg = reload_config()
+    with ESPNClient(cfg) as client:
+        from .scoring import build_scoring
+
+        rules = build_scoring(cfg, client.settings())
+
+    from .history.league_book import build_league_book, save_league_book
+
+    text = build_league_book(cfg, rules)
+    console.print(text)
+    if save:
+        console.print(f"\n[dim]saved -> {save_league_book(text)}[/dim]")
+
+
 @research_app.command("backtest")
 def research_backtest(
     slot: int = typer.Option(0, "--slot", help="Draft slot to test. 0 = your configured slot."),

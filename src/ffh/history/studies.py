@@ -287,7 +287,99 @@ def reach_model(
     return per_team, model
 
 
-# --- 5. hit rate by round ---------------------------------------------------
+# --- 5. what each manager actually does -------------------------------------
+def manager_profiles(
+    store: HistoryStore,
+    rules: ScoringRules,
+    seasons: list[int],
+    current_names: dict[int, str] | None = None,
+) -> pd.DataFrame:
+    """Per-manager drafting behaviour, measured rather than guessed.
+
+    The useful columns are the positional timing ones: `first_QB` is the median
+    round in which this manager takes their first quarterback. Those are what
+    let you predict a run -- if six of twelve teams historically have their RB2
+    by round 4, running back scarcity at your pick is worse than ADP implies.
+
+    Tracked by team id: managers rename their teams most seasons.
+    """
+    pool = _pool(store, rules, seasons)
+    if pool.empty:
+        return pd.DataFrame()
+
+    rows = []
+    for team_id, sub in pool.groupby("team_id"):
+        row: dict = {"team_id": team_id, "seasons": sub["season"].nunique(), "picks": len(sub)}
+
+        # Median round of each manager's FIRST pick at a position, per season.
+        for pos in SKILL:
+            firsts = (
+                sub[sub["position"] == pos]
+                .sort_values("overall")
+                .groupby("season")["round"]
+                .min()
+            )
+            row[f"first_{pos}"] = float(firsts.median()) if len(firsts) else np.nan
+            row[f"n_{pos}"] = len(sub[sub["position"] == pos]) / max(row["seasons"], 1)
+
+        early = sub[sub["round"] <= 5]
+        for pos in SKILL:
+            share = (early["position"] == pos).mean() if len(early) else np.nan
+            row[f"early_{pos}_share"] = float(share) if pd.notna(share) else np.nan
+
+        valid = sub.dropna(subset=["reach"])
+        row["mean_reach"] = float(valid["reach"].mean()) if len(valid) else np.nan
+        row["sd_reach"] = float(valid["reach"].std()) if len(valid) else np.nan
+        rows.append(row)
+
+    df = pd.DataFrame(rows)
+    if current_names:
+        df["team"] = df["team_id"].map(current_names)
+    else:
+        latest = (
+            pool.sort_values("season")
+            .drop_duplicates("team_id", keep="last")
+            .set_index("team_id")["team"]
+        )
+        df["team"] = df["team_id"].map(latest)
+    df["team"] = df["team"].fillna(df["team_id"].map(lambda i: f"team {i}"))
+    return df.sort_values("team").reset_index(drop=True)
+
+
+def positional_run_profile(
+    store: HistoryStore, rules: ScoringRules, seasons: list[int]
+) -> pd.DataFrame:
+    """How fast each position comes off the board, league-wide.
+
+    Cumulative share of each position's top-36 drafted by round. This is the
+    scarcity clock: it says when waiting stops being an option.
+    """
+    pool = _pool(store, rules, seasons)
+    if pool.empty:
+        return pd.DataFrame()
+
+    rows = []
+    for pos in SKILL:
+        sub = pool[pool["position"] == pos]
+        if sub.empty:
+            continue
+        per_season = sub.groupby(["season", "round"]).size().reset_index(name="n")
+        avg = per_season.groupby("round")["n"].mean().sort_index()
+        cum = avg.cumsum()
+        total = cum.iloc[-1] if len(cum) else 1.0
+        for rnd, taken in cum.items():
+            rows.append(
+                {
+                    "position": pos,
+                    "round": int(rnd),
+                    "avg_taken_by_end": round(float(taken), 1),
+                    "pct_of_all": round(float(taken / total), 3),
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+# --- 6. hit rate by round ---------------------------------------------------
 def hit_rate_by_round(
     store: HistoryStore, rules: ScoringRules, seasons: list[int], teams: int = 12
 ) -> pd.DataFrame:
