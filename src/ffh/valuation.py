@@ -1,0 +1,369 @@
+"""Turn raw ESPN data into a ranked, tiered, risk-adjusted player board.
+
+Pipeline
+--------
+1. Pull the player pool from ESPN (raw stat lines, not ESPN's point totals).
+2. Re-score every projected and prior-season line under YOUR scoring rules.
+3. Blend the sources by the weights in config/league.yaml.
+4. Apply agent-authored adjustments from config/adjustments.yaml.
+5. Compute replacement level -> VORP -> tiers.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import logging
+import math
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+from .config import CONFIG_DIR, Config, load_config
+from .espn.client import ESPNClient
+from .models import Player, RosterSettings, parse_player, parse_roster_settings
+from .scoring import ScoringRules, build_scoring
+
+log = logging.getLogger(__name__)
+
+RISK_MULTIPLIER = {"low": 0.8, "medium": 1.0, "high": 1.3}
+
+
+def cv_for(position: str) -> float:
+    """Season-total coefficient of variation for a position.
+
+    Measured from this league's draft history when a calibration exists (see
+    `ffh research run`); otherwise the reasoned prior in calibration.py.
+    """
+    from .calibration import load_calibration
+
+    return load_calibration().cv(position)
+
+
+@dataclass
+class Adjustment:
+    name: str
+    points_multiplier: float = 1.0
+    points_delta: float = 0.0
+    risk: str | None = None
+    tier_shift: int = 0
+    adp_delta: float = 0.0
+    note: str | None = None
+    source: str | None = None
+    expires: dt.date | None = None
+
+    @property
+    def active(self) -> bool:
+        return self.expires is None or self.expires >= dt.date.today()
+
+
+@dataclass
+class Board:
+    """The full valuation output. Everything else consumes this."""
+
+    players: list[Player] = field(default_factory=list)
+    rules: ScoringRules | None = None
+    roster: RosterSettings | None = None
+    replacement: dict[str, float] = field(default_factory=dict)
+    targets: list[str] = field(default_factory=list)
+    avoid: list[str] = field(default_factory=list)
+    generated_at: dt.datetime = field(default_factory=dt.datetime.now)
+
+    def by_name(self, name: str) -> Player | None:
+        key = _norm(name)
+        for p in self.players:
+            if _norm(p.name) == key:
+                return p
+        # fall back to a forgiving contains-match
+        for p in self.players:
+            if key and key in _norm(p.name):
+                return p
+        return None
+
+    def by_id(self, pid: int) -> Player | None:
+        return next((p for p in self.players if p.id == pid), None)
+
+    def ranked(self, position: str | None = None, limit: int | None = None) -> list[Player]:
+        pool = [p for p in self.players if position is None or p.position == position]
+        pool.sort(key=lambda p: p.vorp, reverse=True)
+        return pool[:limit] if limit else pool
+
+    def available(self, taken_ids: set[int], **kw) -> list[Player]:
+        return [p for p in self.ranked(**kw) if p.id not in taken_ids]
+
+
+def _norm(name: str) -> str:
+    return "".join(c for c in (name or "").lower() if c.isalnum())
+
+
+# --- adjustments ------------------------------------------------------------
+def load_adjustments(path: Path | None = None) -> tuple[dict[str, Adjustment], list[str], list[str]]:
+    path = path or CONFIG_DIR / "adjustments.yaml"
+    if not path.exists():
+        return {}, [], []
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+
+    adjustments: dict[str, Adjustment] = {}
+    for entry in raw.get("players") or []:
+        if not isinstance(entry, dict) or not entry.get("name"):
+            continue
+        expires = entry.get("expires")
+        if isinstance(expires, str):
+            try:
+                expires = dt.date.fromisoformat(expires)
+            except ValueError:
+                expires = None
+        adj = Adjustment(
+            name=entry["name"],
+            points_multiplier=float(entry.get("points_multiplier", 1.0) or 1.0),
+            points_delta=float(entry.get("points_delta", 0.0) or 0.0),
+            risk=entry.get("risk"),
+            tier_shift=int(entry.get("tier_shift", 0) or 0),
+            adp_delta=float(entry.get("adp_delta", 0.0) or 0.0),
+            note=entry.get("note"),
+            source=entry.get("source"),
+            expires=expires if isinstance(expires, dt.date) else None,
+        )
+        if adj.active:
+            adjustments[_norm(adj.name)] = adj
+        else:
+            log.info("skipping expired adjustment for %s", adj.name)
+
+    targets = [str(x) for x in (raw.get("targets") or [])]
+    avoid = [str(x) for x in (raw.get("avoid") or [])]
+    return adjustments, targets, avoid
+
+
+# --- replacement level ------------------------------------------------------
+def replacement_ranks(roster: RosterSettings, config: Config) -> dict[str, int]:
+    """The rank at each position where 'startable' stops and 'streamer' begins."""
+    configured = config.get("model.replacement_level")
+    if isinstance(configured, dict):
+        return {k: int(v) for k, v in configured.items()}
+
+    ranks: dict[str, int] = {}
+    for pos in ("QB", "RB", "WR", "TE", "K", "D/ST"):
+        starters = roster.starting_count(pos)
+        if starters <= 0:
+            continue
+        n = roster.teams * starters
+        # A little padding for positions people carry depth at.
+        if pos in ("RB", "WR"):
+            n += roster.teams * 0.4
+        ranks[pos] = max(1, int(round(n)))
+    return ranks
+
+
+def compute_replacement(players: list[Player], ranks: dict[str, int]) -> dict[str, float]:
+    replacement: dict[str, float] = {}
+    for pos, rank in ranks.items():
+        pool = sorted(
+            (p.blended_points for p in players if p.position == pos), reverse=True
+        )
+        if not pool:
+            replacement[pos] = 0.0
+        elif len(pool) >= rank:
+            # average a small window around the cutoff -> less jumpy than one guy
+            lo = max(0, rank - 2)
+            hi = min(len(pool), rank + 1)
+            window = pool[lo:hi] or pool[-1:]
+            replacement[pos] = sum(window) / len(window)
+        else:
+            replacement[pos] = pool[-1]
+    return replacement
+
+
+# --- tiers ------------------------------------------------------------------
+def assign_tiers(players: list[Player], position: str) -> None:
+    pool = sorted(
+        [p for p in players if p.position == position], key=lambda p: p.vorp, reverse=True
+    )
+    if not pool:
+        return
+
+    gaps = [pool[i].vorp - pool[i + 1].vorp for i in range(len(pool) - 1)]
+    if not gaps:
+        pool[0].tier = 1
+        return
+
+    positive = sorted(g for g in gaps if g > 0)
+    if positive:
+        median_gap = positive[len(positive) // 2]
+    else:
+        median_gap = 0.0
+    # A tier break is a gap meaningfully larger than the typical gap.
+    threshold = max(median_gap * 2.2, 4.0)
+
+    tier = 1
+    pool[0].tier = 1
+    for i, gap in enumerate(gaps):
+        if gap >= threshold:
+            tier += 1
+        pool[i + 1].tier = tier
+
+    for p in pool:
+        adj_shift = getattr(p, "_tier_shift", 0)
+        if adj_shift and p.tier is not None:
+            p.tier = max(1, p.tier + adj_shift)
+
+
+# --- main entry point -------------------------------------------------------
+def build_board(
+    config: Config | None = None,
+    client: ESPNClient | None = None,
+    player_limit: int = 700,
+    use_cache: bool = True,
+) -> Board:
+    cfg = config or load_config()
+    owns_client = client is None
+    client = client or ESPNClient(cfg)
+
+    try:
+        settings_payload = client.settings()
+    except Exception as exc:  # noqa: BLE001 - degrade to offline defaults
+        log.warning("could not read league settings (%s); using fallback scoring", exc)
+        settings_payload = None
+
+    rules = build_scoring(cfg, settings_payload)
+
+    if cfg.get("roster.autodetect", True) and settings_payload:
+        roster = parse_roster_settings(settings_payload)
+    else:
+        roster = RosterSettings(
+            slots={k: int(v) for k, v in (cfg.get("roster.starters") or {}).items()},
+            bench=int(cfg.get("roster.bench", 6)),
+            ir=int(cfg.get("roster.ir", 1)),
+            teams=cfg.num_teams,
+        )
+
+    raw_players = client.players(limit=player_limit, use_cache=use_cache)
+    players: list[Player] = []
+    for entry in raw_players:
+        p = parse_player(entry, cfg.season)
+        if p and p.position != "UNKNOWN":
+            players.append(p)
+
+    # Sleeper's injury detail is more current than ESPN's, so fold it in before
+    # anything is valued -- the availability haircut depends on it.
+    if cfg.get("data.use_sleeper", True):
+        try:
+            from .sources.sleeper import SleeperSource
+
+            matched = SleeperSource(cfg).enrich(players)
+            log.info("enriched %d/%d players from Sleeper", matched, len(players))
+        except Exception as exc:  # noqa: BLE001 - supplemental source, never fatal
+            log.warning("Sleeper enrichment skipped: %s", exc)
+
+    adjustments, targets, avoid = load_adjustments()
+    weights = cfg.get("model.projection_sources", {}) or {}
+    w_espn = float(weights.get("espn", 0.6))
+    w_prior = float(weights.get("prior_season", 0.25))
+    w_research = float(weights.get("research", 0.15))
+    total_w = w_espn + w_prior + w_research
+    if total_w <= 0:
+        w_espn, w_prior, w_research, total_w = 1.0, 0.0, 0.0, 1.0
+
+    risk_aversion = float(cfg.get("model.risk_aversion", 0.3))
+
+    for p in players:
+        p.projected_points = _score_season(p, rules, cfg.season, projected=True)
+        p.prior_points = _score_season(p, rules, cfg.season - 1, projected=False)
+
+        # Blend. Prior season is only meaningful if the player actually played.
+        if p.prior_points > 0:
+            base = (w_espn * p.projected_points + w_prior * p.prior_points) / (
+                w_espn + w_prior
+            )
+        else:
+            base = p.projected_points
+
+        adj = adjustments.get(_norm(p.name))
+        research_value = base
+        if adj:
+            research_value = base * adj.points_multiplier + adj.points_delta
+            p.adjustment_note = adj.note
+            p._tier_shift = adj.tier_shift  # type: ignore[attr-defined]
+            if adj.adp_delta and p.average_draft_position:
+                p.average_draft_position += adj.adp_delta
+
+        blended = (
+            (w_espn + w_prior) * base + w_research * research_value
+        ) / total_w
+
+        # Injury designations are a straight availability haircut.
+        blended *= p.availability if p.availability > 0 else 0.05
+        p.blended_points = round(blended, 2)
+
+        cv = cv_for(p.position)
+        if adj and adj.risk:
+            cv *= RISK_MULTIPLIER.get(adj.risk.lower(), 1.0)
+        p.stdev = round(p.blended_points * cv, 2)
+
+    ranks = replacement_ranks(roster, cfg)
+    replacement = compute_replacement(players, ranks)
+
+    for p in players:
+        base_vorp = p.blended_points - replacement.get(p.position, 0.0)
+        p.vorp = round(base_vorp - risk_aversion * p.stdev * _risk_sign(base_vorp), 2)
+
+    for pos in ("QB", "RB", "WR", "TE", "K", "D/ST"):
+        assign_tiers(players, pos)
+
+    if owns_client:
+        client.close()
+
+    return Board(
+        players=players,
+        rules=rules,
+        roster=roster,
+        replacement=replacement,
+        targets=targets,
+        avoid=avoid,
+    )
+
+
+def _risk_sign(vorp: float) -> float:
+    """Volatility hurts a starter you're relying on; it barely matters for a
+    replacement-level player, who has little to lose."""
+    return 1.0 if vorp > 0 else 0.25
+
+
+def _score_season(p: Player, rules: ScoringRules, season: int, projected: bool) -> float:
+    line = p.season_projection(season) if projected else p.season_actual(season)
+    if line is None:
+        return 0.0
+    return round(rules.score_line(line, p.position), 2)
+
+
+def upside_score(player: Player, config: Config) -> float:
+    """Ceiling-weighted value, used for late-round / bench picks where the
+    downside is already capped at 'you cut him'."""
+    bonus = float(config.get("model.late_round_upside_bonus", 0.25))
+    return player.vorp + bonus * player.stdev
+
+
+def safe_float(x: object, default: float = 0.0) -> float:
+    try:
+        return float(x)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return default
+
+
+def summarize(board: Board, top: int = 15) -> str:
+    lines = [
+        f"Board generated {board.generated_at:%Y-%m-%d %H:%M}",
+        board.rules.describe() if board.rules else "",
+        "Replacement level: "
+        + ", ".join(f"{k}={v:.1f}" for k, v in sorted(board.replacement.items())),
+        "",
+    ]
+    for p in board.ranked(limit=top):
+        lines.append(
+            f"{p.vorp:7.1f}  {p.name:<24} {p.position:<5} {p.pro_team:<4} "
+            f"proj={p.blended_points:6.1f} tier={p.tier}"
+        )
+    return "\n".join(lines)
+
+
+def _ceil(x: float) -> int:
+    return int(math.ceil(x))

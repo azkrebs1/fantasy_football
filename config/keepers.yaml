@@ -1,0 +1,60 @@
+# ============================================================================
+# KEEPERS  --  the one thing the ESPN API cannot tell us. Fill this in by hand.
+# ============================================================================
+# League rule: you keep a player TWO rounds earlier than where they were
+# drafted last season. Drafted in the 11th -> costs your 9th round pick.
+# That's encoded as `cost_rule: round_drafted_minus` / `round_penalty: 2` in
+# league.yaml, so you only need to record `drafted_round` here and ffh derives
+# the cost. Use `cost_round` only to hard-override an odd case.
+#
+# Per kept player:
+#   player            name as it appears on ESPN
+#   drafted_round     the round they were drafted LAST season (null = undrafted)
+#   years_kept        consecutive seasons already kept (0 = first year kept)
+#   cost_round        OPTIONAL hard override of the computed cost
+#
+# `team` should match the ESPN team name -- run `uv run ffh league teams` once
+# the league is connected to get the exact names and ids.
+
+teams:
+  # --- TODO: which team is yours? Set is_me: true on it. -------------------
+  - team: ChatGPT                    # TODO your ESPN team name
+    is_me: true
+    keeps: []
+
+  # --- Declared so far (2026-08-13) ---------------------------------------
+  # Both of these were reported without a team. Move each entry under the
+  # right team block once known -- the draft simulator needs to know WHO is
+  # holding a player to model the pool correctly, not just that they're gone.
+  - team: Cock and ball Torture    # TODO
+    keeps:
+      - player: Quinshon Judkins
+        drafted_round: 11         # -> costs a 9th
+        years_kept: 0
+        note: "declared keeper"
+
+  - team: The Juice is in WWE boy
+    keeps:
+      - player: Cam Skattebo
+        drafted_round: 9          # -> costs a 7th
+        years_kept: 0
+        note: >
+          Reported as "skat" costing a 7th, which back-solves to a 9th-round
+          pick last season. Confirm the full name; if it doesn't match ESPN's
+          spelling, ffh will report the player as not found rather than
+          silently mispricing the board.
+
+# ---------------------------------------------------------------------------
+# Notes for the agents (free text -- read into research context)
+# ---------------------------------------------------------------------------
+notes: |
+  Each team keeps one player from the previous season, with two exceptions that
+  may keep a different number. Record those exceptions here as extra (or zero)
+  entries under their team block -- ffh does not enforce one-per-team.
+
+  Keeper cost is two rounds earlier than the round drafted.
+
+  As of 2026-08-13 only two keepers have been declared league-wide. Until the
+  rest come in, the draft board is optimistic: it assumes players who will
+  actually be kept are still available. Re-run `/draft-prep` as declarations
+  arrive.

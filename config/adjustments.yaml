@@ -1,0 +1,36 @@
+# ============================================================================
+# RESEARCH ADJUSTMENTS  --  the bridge between the agents and the math model.
+# ============================================================================
+# Agents write here; the valuation engine reads it. This is how qualitative
+# research (camp reports, beat writers, injury news, depth-chart changes)
+# actually moves a player's number instead of just sitting in a note.
+#
+# Every entry SHOULD carry a `note`, a `source`, and a `date` so you can audit
+# why a player is ranked where they are -- and so stale takes can be expired.
+#
+# Fields (all optional except `name`):
+#   points_multiplier   scales projected season points (1.10 = +10%)
+#   points_delta        flat point add/subtract, applied after the multiplier
+#   risk                low | medium | high  -> widens/narrows the volatility band
+#   tier_shift          -1 bumps a player up one tier, +1 down
+#   adp_delta           shift expected draft position (negative = goes earlier)
+#   note / source / date / expires
+
+version: 1
+players: []
+# players:
+#   - name: "Example Player"
+#     points_multiplier: 1.08
+#     risk: medium
+#     note: "Locked in as the every-down back after camp; goal-line work too."
+#     source: "beat writer, 2026-08-10"
+#     date: 2026-08-13
+#     expires: 2026-09-15
+
+# Players the agents believe are systematically mispriced by ESPN's ADP.
+targets: []      # draft these above their ADP
+avoid: []        # let someone else take these
+
+# Free-text strategy memory the agents append to between runs.
+strategy_notes: |
+  (empty -- agents will fill this in during draft prep)

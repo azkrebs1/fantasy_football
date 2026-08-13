@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ffh war room</title>
+<style>
+/* ==========================================================================
+   Design notes
+   --------------------------------------------------------------------------
+   Subject: a draft war room. One person, 90 seconds a pick, one question:
+   "who do I take right now, and why?" Everything is a coaching call sheet --
+   condensed technical type, hairline rules, columns of numbers you can scan
+   without reading.
+
+   Fonts are Windows-local by necessity (no external assets): Bahnschrift is a
+   condensed DIN-like grotesque that ships with Windows and reads like sideline
+   signage; Consolas/Cascadia Mono gives tabular figures so columns of points
+   line up; Segoe UI carries prose.
+
+   The signature is the clock band under the header: one tick per pick between
+   now and your next turn, filling left to right. It encodes the actual tension
+   of a draft -- not "how much time" but "how many players disappear first".
+   The survival bar on each card is its per-player counterpart.
+   ========================================================================== */
+
+:root {
+  --ink:      #0d1015;
+  --panel:    #151a21;
+  --panel-2:  #1b212a;
+  --line:     #262e3a;
+  --line-soft:#1e2531;
+  --chalk:    #e7ebf1;
+  --mute:     #8994a5;
+  --dim:      #5d6779;
+
+  --amber:    #f0a93b;   /* the clock: act now */
+  --clay:     #d9584b;   /* risk, injury, avoid */
+  --jade:     #62c2a0;   /* gain, positive delta */
+
+  --qb:   #d4747f;
+  --rb:   #62c2a0;
+  --wr:   #6ba8e5;
+  --te:   #dda05a;
+  --k:    #8c93a8;
+  --dst:  #9b8fd4;
+
+  --display: "Bahnschrift", "Oswald", "Arial Narrow", "Segoe UI", sans-serif;
+  --body: "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Mono", "Consolas", ui-monospace, monospace;
+
+  --r: 3px;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--chalk);
+  font-family: var(--body);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+/* --- shell --------------------------------------------------------------- */
+.shell { display: grid; grid-template-columns: 172px 1fr; min-height: 100vh; }
+
+.rail {
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+  display: flex; flex-direction: column;
+  position: sticky; top: 0; height: 100vh;
+}
+.brand {
+  padding: 18px 16px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.brand h1 {
+  font-family: var(--display);
+  font-size: 20px; letter-spacing: .14em; text-transform: uppercase;
+  margin: 0; font-weight: 600;
+}
+.brand .sub {
+  font-family: var(--mono); font-size: 10px; color: var(--dim);
+  letter-spacing: .08em; margin-top: 3px;
+}
+nav { padding: 8px 0; flex: 1; }
+nav button {
+  display: block; width: 100%; text-align: left;
+  background: none; border: 0; border-left: 2px solid transparent;
+  color: var(--mute); cursor: pointer;
+  font-family: var(--display); font-size: 13px;
+  letter-spacing: .12em; text-transform: uppercase;
+  padding: 9px 16px;
+}
+nav button:hover { color: var(--chalk); background: var(--panel-2); }
+nav button[aria-current="true"] {
+  color: var(--chalk); border-left-color: var(--amber); background: var(--panel-2);
+}
+.rail-foot {
+  padding: 12px 16px; border-top: 1px solid var(--line);
+  font-family: var(--mono); font-size: 10px; color: var(--dim);
+}
+.dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+.dot.ok { background: var(--jade); }
+.dot.bad { background: var(--clay); }
+.dot.wait { background: var(--dim); }
+
+.main { min-width: 0; }
+
+/* --- header + clock band ------------------------------------------------- */
+header.bar {
+  display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap;
+  padding: 16px 22px 12px; border-bottom: 1px solid var(--line-soft);
+}
+header.bar h2 {
+  font-family: var(--display); font-weight: 600; font-size: 22px;
+  letter-spacing: .1em; text-transform: uppercase; margin: 0;
+}
+header.bar .note { color: var(--mute); font-size: 12px; }
+
+.clockband {
+  display: flex; align-items: center; gap: 14px;
+  padding: 10px 22px; border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--panel) 0%, var(--ink) 100%);
+}
+.clockband .status {
+  font-family: var(--display); text-transform: uppercase; letter-spacing: .14em;
+  font-size: 13px; white-space: nowrap;
+}
+.clockband .status.live { color: var(--amber); }
+.ticks { display: flex; gap: 3px; flex: 1; min-width: 120px; }
+.tick { height: 14px; flex: 1; max-width: 22px; background: var(--line); border-radius: 1px; }
+.tick.gone { background: var(--dim); }
+.tick.you { background: var(--amber); box-shadow: 0 0 8px rgba(240,169,59,.5); }
+.clockband .meta { font-family: var(--mono); font-size: 11px; color: var(--mute); white-space: nowrap; }
+
+/* --- panels -------------------------------------------------------------- */
+.pane { padding: 18px 22px 60px; }
+.pane[hidden] { display: none; }
+.cols { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,.85fr); gap: 20px; }
+@media (max-width: 1100px) { .cols { grid-template-columns: 1fr; } }
+
+.block { margin-bottom: 26px; }
+.block > h3 {
+  font-family: var(--display); font-size: 12px; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--mute); font-weight: 600;
+  margin: 0 0 9px; padding-bottom: 6px; border-bottom: 1px solid var(--line-soft);
+}
+
+/* --- recommendation cards ------------------------------------------------ */
+.card {
+  border: 1px solid var(--line); border-radius: var(--r);
+  background: var(--panel); padding: 12px 14px; margin-bottom: 9px;
+  display: grid; grid-template-columns: 26px 1fr auto; gap: 12px; align-items: start;
+}
+.card.top {
+  border-color: rgba(240,169,59,.55);
+  background: linear-gradient(180deg, rgba(240,169,59,.07), var(--panel) 60%);
+}
+.card .idx {
+  font-family: var(--display); font-size: 20px; color: var(--dim);
+  line-height: 1; padding-top: 2px;
+}
+.card.top .idx { color: var(--amber); }
+.card .who { font-family: var(--display); font-size: 17px; letter-spacing: .02em; }
+.card .rationale { color: var(--mute); font-size: 12.5px; margin-top: 4px; }
+.card .nums { font-family: var(--mono); font-size: 11px; text-align: right; color: var(--mute); white-space: nowrap; }
+.card .nums b { color: var(--chalk); font-weight: 600; }
+
+.pos {
+  font-family: var(--mono); font-size: 10px; font-weight: 700;
+  padding: 1px 5px; border-radius: 2px; letter-spacing: .04em;
+  color: var(--ink); vertical-align: 2px; margin-left: 7px;
+}
+.pos.QB{background:var(--qb)} .pos.RB{background:var(--rb)} .pos.WR{background:var(--wr)}
+.pos.TE{background:var(--te)} .pos.K{background:var(--k)} .pos[class*="DST"]{background:var(--dst)}
+
+/* survival: the per-player counterpart to the clock band */
+.surv { margin-top: 7px; }
+.surv .track { height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.surv .fill { height: 100%; background: var(--amber); }
+.surv .lbl { font-family: var(--mono); font-size: 10px; color: var(--dim); margin-top: 3px; }
+
+/* --- tables -------------------------------------------------------------- */
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th {
+  font-family: var(--display); font-size: 11px; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--dim); font-weight: 600;
+  text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; background: var(--ink);
+}
+td { padding: 5px 8px; border-bottom: 1px solid var(--line-soft); }
+td.num { font-family: var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr:hover { background: var(--panel); }
+.tierbreak td { border-bottom: 1px solid var(--amber); }
+.scroll { max-height: 62vh; overflow: auto; border: 1px solid var(--line); border-radius: var(--r); }
+
+/* --- controls ------------------------------------------------------------ */
+.controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+input[type=text], input[type=number], select {
+  background: var(--panel-2); border: 1px solid var(--line); color: var(--chalk);
+  padding: 6px 9px; border-radius: var(--r); font-family: var(--body); font-size: 13px;
+}
+input[type=text] { min-width: 210px; }
+button.act {
+  background: var(--panel-2); border: 1px solid var(--line); color: var(--chalk);
+  font-family: var(--display); font-size: 12px; letter-spacing: .1em; text-transform: uppercase;
+  padding: 7px 13px; border-radius: var(--r); cursor: pointer;
+}
+button.act:hover { border-color: var(--mute); }
+button.act.primary { background: var(--amber); border-color: var(--amber); color: #201603; font-weight: 600; }
+button.act.ghost { background: none; color: var(--mute); }
+label.inline { font-family: var(--mono); font-size: 11px; color: var(--mute); display: flex; align-items: center; gap: 5px; }
+
+.pill {
+  font-family: var(--mono); font-size: 10px; padding: 2px 7px;
+  border: 1px solid var(--line); border-radius: 10px; color: var(--mute);
+}
+.pill.keep { border-color: var(--jade); color: var(--jade); }
+.pill.no   { border-color: var(--clay); color: var(--clay); }
+.pill.meh  { border-color: var(--dim); }
+
+.gain { color: var(--jade); font-family: var(--mono); }
+.loss { color: var(--clay); font-family: var(--mono); }
+.warn { color: var(--amber); }
+
+.empty {
+  border: 1px dashed var(--line); border-radius: var(--r);
+  padding: 22px; color: var(--mute); font-size: 13px;
+}
+.empty b { color: var(--chalk); font-family: var(--display); letter-spacing: .06em; }
+.empty code {
+  font-family: var(--mono); font-size: 12px; background: var(--panel-2);
+  padding: 1px 5px; border-radius: 2px; color: var(--amber);
+}
+
+.md h1,.md h2,.md h3 { font-family: var(--display); letter-spacing: .06em; }
+.md h1 { font-size: 20px; text-transform: uppercase; }
+.md h2 { font-size: 14px; text-transform: uppercase; color: var(--mute); margin-top: 22px;
+         border-bottom: 1px solid var(--line-soft); padding-bottom: 5px; }
+.md pre { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r);
+          padding: 11px; overflow-x: auto; font-family: var(--mono); font-size: 12px; }
+.md li { margin: 3px 0; }
+.md em { color: var(--dim); }
+
+.toast {
+  position: fixed; right: 18px; bottom: 18px; z-index: 20;
+  background: var(--panel-2); border: 1px solid var(--line); border-left: 2px solid var(--amber);
+  padding: 10px 14px; border-radius: var(--r); font-size: 13px; max-width: 380px;
+}
+.toast[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (max-width: 720px) {
+  .shell { grid-template-columns: 1fr; }
+  .rail { position: static; height: auto; flex-direction: row; flex-wrap: wrap; }
+  nav { display: flex; flex-wrap: wrap; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="rail">
+    <div class="brand">
+      <h1>War Room</h1>
+      <div class="sub" id="brand-sub">loading league…</div>
+    </div>
+    <nav id="nav">
+      <button data-pane="draft" aria-current="true">Draft</button>
+      <button data-pane="board">Board</button>
+      <button data-pane="keepers">Keepers</button>
+      <button data-pane="weekly">Weekly</button>
+      <button data-pane="news">News</button>
+      <button data-pane="setup">Setup</button>
+    </nav>
+    <div class="rail-foot">
+      <div><span class="dot wait" id="conn-dot"></span><span id="conn-text">checking…</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="clockband">
+      <div class="status" id="clock-status">—</div>
+      <div class="ticks" id="ticks"></div>
+      <div class="meta" id="clock-meta"></div>
+    </div>
+
+    <!-- DRAFT ------------------------------------------------------------- -->
+    <section class="pane" id="pane-draft">
+      <header class="bar" style="padding-left:0;padding-right:0;border:0">
+        <h2>On the clock</h2>
+        <span class="note" id="draft-note"></span>
+      </header>
+
+      <div class="controls">
+        <input type="text" id="pick-name" placeholder="Log a pick: player name" list="player-list">
+        <datalist id="player-list"></datalist>
+        <select id="pick-team">
+          <option value="other">another team</option>
+          <option value="me">me</option>
+        </select>
+        <button class="act primary" id="btn-pick">Log pick</button>
+        <button class="act" id="btn-undo">Undo</button>
+        <button class="act ghost" id="btn-reset">Clear log</button>
+        <label class="inline"><input type="checkbox" id="auto"> auto-refresh</label>
+        <button class="act ghost" id="btn-refresh">Refresh now</button>
+      </div>
+
+      <div class="cols">
+        <div>
+          <div class="block">
+            <h3>Take one of these</h3>
+            <div id="recs"></div>
+          </div>
+        </div>
+        <div>
+          <div class="block">
+            <h3>Your roster</h3>
+            <div id="my-roster"></div>
+          </div>
+          <div class="block">
+            <h3>Last picks</h3>
+            <div id="recent"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOARD ------------------------------------------------------------- -->
+    <section class="pane" id="pane-board" hidden>
+      <header class="bar" style="padding-left:0;padding-right:0;border:0">
+        <h2>Board</h2>
+        <span class="note" id="board-note"></span>
+      </header>
+      <div class="controls">
+        <select id="board-pos">
+          <option value="">all positions</option>
+          <option>QB</option><option>RB</option><option>WR</option>
+          <option>TE</option><option>K</option><option>D/ST</option>
+        </select>
+        <select id="board-top">
+          <option value="60">top 60</option>
+          <option value="120" selected>top 120</option>
+          <option value="250">top 250</option>
+        </select>
+        <label class="inline"><input type="checkbox" id="hide-taken"> hide drafted</label>
+        <button class="act" id="btn-board-fresh">Rebuild from ESPN</button>
+      </div>
+      <div class="scroll"><table id="board-table"></table></div>
+    </section>
+
+    <!-- KEEPERS ----------------------------------------------------------- -->
+    <section class="pane" id="pane-keepers" hidden>
+      <header class="bar" style="padding-left:0;padding-right:0;border:0">
+        <h2>Keepers</h2>
+        <span class="note">Surplus = the player's value minus what that pick would normally buy.</span>
+      </header>
+      <div id="keepers-body"></div>
+    </section>
+
+    <!-- WEEKLY ------------------------------------------------------------ -->
+    <section class="pane" id="pane-weekly" hidden>
+      <header class="bar" style="padding-left:0;padding-right:0;border:0">
+        <h2>Weekly</h2>
+        <span class="note" id="weekly-note"></span>
+      </header>
+      <div class="controls">
+        <input type="number" id="week-no" placeholder="week" min="1" max="18" style="width:90px">
+        <button class="act primary" id="btn-weekly">Build briefing</button>
+      </div>
+      <div class="md" id="weekly-body"></div>
+    </section>
+
+    <!-- NEWS -------------------------------------------------------------- -->
+    <section class="pane" id="pane-news" hidden>
+      <header class="bar" style="padding-left:0;padding-right:0;border:0">
+        <h2>News</h2>
+        <span class="note">Injury designations and market movement from Sleeper's public feed.</span>
+      </header>
+      <div class="cols">
+        <div class="block"><h3>Trending adds</h3><div id="trend-add"></div></div>
+        <div class="block"><h3>Injury report</h3><div id="injuries"></div></div>
+      </div>
+    </section>
+
+    <!-- SETUP ------------------------------------------------------------- -->
+    <section class="pane" id="pane-setup" hidden>
+      <header class="bar" style="padding-left:0;padding-right:0;border:0">
+        <h2>Setup</h2>
+        <span class="note">Changes here rewrite config/league.yaml and rebuild every valuation.</span>
+      </header>
+      <div class="block">
+        <h3>League</h3>
+        <div class="controls">
+          <label class="inline">league id <input type="number" id="cfg-league" style="width:120px"></label>
+          <label class="inline">my team id <input type="number" id="cfg-team" style="width:80px"></label>
+          <label class="inline">draft slot <input type="number" id="cfg-slot" style="width:70px"></label>
+        </div>
+        <div class="controls">
+          <label class="inline">points per reception <input type="number" id="cfg-ppr" step="0.05" style="width:80px"></label>
+          <label class="inline">risk aversion <input type="number" id="cfg-risk" step="0.05" min="0" max="1" style="width:80px"></label>
+          <button class="act primary" id="btn-save-cfg">Save and rebuild</button>
+        </div>
+      </div>
+      <div class="block">
+        <h3>Status</h3>
+        <pre class="md" id="status-dump" style="font-family:var(--mono);font-size:12px"></pre>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const fmt = (n, d=1) => (n===null||n===undefined||isNaN(n)) ? '–' : Number(n).toFixed(d);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const posTag = p => `<span class="pos ${esc(p).replace('/','')}">${esc(p)}</span>`;
+
+let STATE = { status:null, board:null, draft:null, timer:null, taken:new Set() };
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.error || body.detail || `${r.status} ${path}`);
+  return body;
+}
+function toast(msg, ms=3200) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.hidden = true, ms);
+}
+function setupNeeded(what, how) {
+  return `<div class="empty"><b>${esc(what)}</b><br>${how}</div>`;
+}
+
+/* --- navigation ---------------------------------------------------------- */
+$$('#nav button').forEach(b => b.onclick = () => {
+  $$('#nav button').forEach(x => x.setAttribute('aria-current', x === b));
+  $$('.pane').forEach(p => p.hidden = p.id !== 'pane-' + b.dataset.pane);
+  const loaders = { board: loadBoard, keepers: loadKeepers, news: loadNews, setup: loadSetup };
+  loaders[b.dataset.pane]?.();
+});
+
+/* --- status -------------------------------------------------------------- */
+async function loadStatus() {
+  try {
+    const s = await api('/api/status');
+    STATE.status = s;
+    $('#brand-sub').textContent = s.league_id
+      ? `league ${s.league_id} · ${s.season} · ${s.ppr} ppr`
+      : 'no league configured';
+    const ok = s.espn?.ok;
+    $('#conn-dot').className = 'dot ' + (ok ? 'ok' : 'bad');
+    $('#conn-text').textContent = ok ? (s.espn.league_name || 'ESPN connected') : 'ESPN unreachable';
+    if (!ok) $('#conn-text').title = s.espn?.error || '';
+  } catch (e) {
+    $('#conn-dot').className = 'dot bad';
+    $('#conn-text').textContent = 'backend error';
+  }
+}
+
+/* --- the clock band ------------------------------------------------------ */
+function renderClock(d) {
+  const band = $('#ticks'); band.innerHTML = '';
+  if (!d) { $('#clock-status').textContent = '—'; return; }
+  const gap = d.picks_until_my_next ?? 0;
+  const st = $('#clock-status');
+  if (d.my_turn) { st.textContent = 'You are up'; st.className = 'status live'; }
+  else { st.textContent = `${gap} until you`; st.className = 'status'; }
+
+  const n = Math.min(Math.max(gap, 0), 24);
+  for (let i = 0; i < n; i++) {
+    const t = document.createElement('div'); t.className = 'tick'; band.appendChild(t);
+  }
+  const you = document.createElement('div'); you.className = 'tick you';
+  // On the clock there are no picks to wait through, so the marker takes the
+  // whole band rather than sitting alone as a small square.
+  if (n === 0) you.style.maxWidth = 'none';
+  band.appendChild(you);
+  $('#clock-meta').textContent =
+    `pick ${d.pick} · round ${d.round} · ${d.taken ?? 0} off the board`;
+}
+
+/* --- draft --------------------------------------------------------------- */
+async function loadDraft() {
+  let d, r;
+  try {
+    d = await api('/api/draft/state');
+    r = await api('/api/draft/recommend?top=8');
+  } catch (e) {
+    $('#recs').innerHTML = setupNeeded('Can’t reach ESPN', esc(e.message) +
+      '<br><br>Run <code>uv run ffh doctor</code> in the project folder for a checklist.');
+    return;
+  }
+  STATE.draft = d;
+  STATE.taken = new Set((d.my_roster || []).map(p => p.id));
+  renderClock(d);
+  $('#draft-note').textContent = d.my_turn
+    ? 'Take the top card unless you disagree with the reason.'
+    : `Next turn at pick ${d.next_pick ?? '?'}.`;
+
+  $('#recs').innerHTML = (r.recommendations || []).map((x, i) => `
+    <article class="card ${i === 0 ? 'top' : ''}">
+      <div class="idx">${i + 1}</div>
+      <div>
+        <div class="who">${esc(x.name)}${posTag(x.position)}
+          <span style="color:var(--dim);font-family:var(--mono);font-size:11px">
+            ${esc(x.team)}${x.tier ? ' · tier ' + x.tier : ''}</span></div>
+        <div class="rationale">${esc(x.rationale)}</div>
+        <div class="surv">
+          <div class="track"><div class="fill" style="width:${Math.round((x.survival ?? 1) * 100)}%"></div></div>
+          <div class="lbl">${Math.round((x.survival ?? 1) * 100)}% chance he lasts to your next pick</div>
+        </div>
+      </div>
+      <div class="nums">
+        <b>${fmt(x.score)}</b> score<br>
+        ${fmt(x.vona, 1)} vona<br>
+        ${fmt(x.projected, 0)} pts<br>
+        ${x.adp ? 'adp ' + fmt(x.adp, 0) : ''}
+      </div>
+    </article>`).join('') || setupNeeded('No recommendations',
+      'The board is empty or every player is taken.');
+
+  $('#my-roster').innerHTML = (d.my_roster || []).length
+    ? `<table><tbody>${d.my_roster.map(p => `<tr><td>${esc(p.name)}${posTag(p.position)}</td>
+        <td class="num">${fmt(p.projected, 0)}</td></tr>`).join('')}</tbody></table>`
+    : `<div class="empty">Nothing drafted yet.</div>`;
+
+  $('#recent').innerHTML = (d.recent || []).length
+    ? `<table><tbody>${[...d.recent].reverse().map(p => `<tr>
+        <td class="num" style="color:var(--dim)">${p.overall}</td>
+        <td>${esc(p.player)}</td><td style="color:var(--dim)">${esc(p.team)}</td></tr>`).join('')}</tbody></table>`
+    : `<div class="empty">No picks logged.</div>`;
+}
+
+$('#btn-pick').onclick = async () => {
+  const name = $('#pick-name').value.trim();
+  if (!name) return;
+  try {
+    const res = await api('/api/draft/pick', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ player: name, team: $('#pick-team').value })
+    });
+    $('#pick-name').value = '';
+    toast(`Logged ${res.player} at pick ${res.pick}.`);
+    loadDraft();
+  } catch (e) { toast(e.message); }
+};
+$('#pick-name').addEventListener('keydown', e => { if (e.key === 'Enter') $('#btn-pick').click(); });
+$('#btn-undo').onclick = async () => {
+  const r = await api('/api/draft/undo', { method: 'POST' });
+  toast(r.removed ? `Removed ${r.removed}.` : 'Nothing to undo.');
+  loadDraft();
+};
+$('#btn-reset').onclick = async () => {
+  if (!confirm('Clear every logged pick? This cannot be undone.')) return;
+  await api('/api/draft/reset', { method: 'POST' });
+  toast('Draft log cleared.'); loadDraft();
+};
+$('#btn-refresh').onclick = () => loadDraft();
+$('#auto').onchange = e => {
+  clearInterval(STATE.timer);
+  if (e.target.checked) { STATE.timer = setInterval(loadDraft, 6000); toast('Refreshing every 6 seconds.'); }
+};
+
+/* --- board --------------------------------------------------------------- */
+async function loadBoard(fresh=false) {
+  const pos = $('#board-pos').value, top = $('#board-top').value;
+  const t = $('#board-table');
+  t.innerHTML = `<tbody><tr><td style="color:var(--dim)">Building the board…</td></tr></tbody>`;
+  let b;
+  try {
+    b = await api(`/api/board?top=${top}${pos ? '&pos=' + encodeURIComponent(pos) : ''}${fresh ? '&fresh=true' : ''}`);
+  } catch (e) {
+    t.innerHTML = ''; $('#board-note').textContent = '';
+    t.insertAdjacentHTML('afterend', '');
+    $('#board-table').innerHTML = `<tbody><tr><td>${setupNeeded('Board unavailable', esc(e.message))}</td></tr></tbody>`;
+    return;
+  }
+  STATE.board = b;
+  $('#board-note').textContent = b.scoring;
+  $('#player-list').innerHTML = b.players.map(p => `<option value="${esc(p.name)}">`).join('');
+
+  const hide = $('#hide-taken').checked;
+  const rows = b.players.filter(p => !hide || !STATE.taken.has(p.id));
+  let lastTier = null;
+  t.innerHTML = `
+    <thead><tr><th>#</th><th>player</th><th>pos</th><th>tm</th><th>tier</th>
+    <th style="text-align:right">proj</th><th style="text-align:right">vorp</th>
+    <th style="text-align:right">adp</th><th>flag</th></tr></thead>
+    <tbody>${rows.map((p, i) => {
+      const brk = pos && lastTier !== null && p.tier !== lastTier; lastTier = p.tier;
+      const flags = [];
+      if (p.injury && !['ACTIVE','NORMAL'].includes(p.injury)) flags.push(`<span class="warn">${esc(p.injury)}</span>`);
+      if (p.note) flags.push(`<span style="color:var(--dim)">${esc(p.note.slice(0, 60))}</span>`);
+      return `<tr class="${brk ? 'tierbreak' : ''}">
+        <td class="num" style="color:var(--dim)">${i + 1}</td>
+        <td>${esc(p.name)}</td><td>${posTag(p.position)}</td>
+        <td style="color:var(--dim)">${esc(p.team)}</td>
+        <td class="num">${p.tier ?? '–'}</td>
+        <td class="num">${fmt(p.projected, 0)}</td>
+        <td class="num">${fmt(p.vorp, 1)}</td>
+        <td class="num" style="color:var(--dim)">${p.adp ? fmt(p.adp, 0) : '–'}</td>
+        <td>${flags.join(' ')}</td></tr>`;
+    }).join('')}</tbody>`;
+}
+$('#board-pos').onchange = () => loadBoard();
+$('#board-top').onchange = () => loadBoard();
+$('#hide-taken').onchange = () => loadBoard();
+$('#btn-board-fresh').onclick = () => { toast('Refetching from ESPN…'); loadBoard(true); };
+
+/* --- keepers ------------------------------------------------------------- */
+async function loadKeepers() {
+  const el = $('#keepers-body');
+  el.innerHTML = '<div class="empty">Working…</div>';
+  let k;
+  try { k = await api('/api/keepers'); }
+  catch (e) { el.innerHTML = setupNeeded('Keepers unavailable', esc(e.message)); return; }
+
+  if (!k.keepers.length) {
+    el.innerHTML = setupNeeded('No keepers declared yet',
+      'Fill in <code>config/keepers.yaml</code> — one block per team, with each kept player and the round they were drafted last season. It’s the one input ESPN can’t give us.');
+    return;
+  }
+  const cls = v => v.startsWith('STRONG') || v === 'KEEP' ? 'keep' : v === 'TOSS-UP' ? 'meh' : 'no';
+  el.innerHTML = `<div class="scroll"><table>
+    <thead><tr><th>player</th><th>team</th><th>costs</th>
+      <th style="text-align:right">value</th><th style="text-align:right">pick buys</th>
+      <th style="text-align:right">surplus</th><th>verdict</th></tr></thead>
+    <tbody>${k.keepers.map(v => `<tr>
+      <td>${esc(v.player)}</td><td style="color:var(--mute)">${esc(v.team)}</td>
+      <td class="num">${v.cost_round ? 'R' + v.cost_round : 'free'}</td>
+      <td class="num">${fmt(v.player_value)}</td>
+      <td class="num">${fmt(v.pick_value)}</td>
+      <td class="num ${v.surplus >= 0 ? 'gain' : 'loss'}">${v.surplus >= 0 ? '+' : ''}${fmt(v.surplus)}</td>
+      <td><span class="pill ${cls(v.recommendation)}">${esc(v.recommendation)}</span></td>
+    </tr>${v.eligible ? '' : `<tr><td colspan="7" style="color:var(--clay);font-size:12px">${esc(v.reason)}</td></tr>`}`).join('')}
+    </tbody></table></div>`;
+}
+
+/* --- weekly -------------------------------------------------------------- */
+function md(src) {
+  const lines = String(src).split('\n');
+  let out = '', inCode = false, inList = false;
+  for (let ln of lines) {
+    if (ln.trim().startsWith('```')) {
+      inCode = !inCode; out += inCode ? '<pre>' : '</pre>'; continue;
+    }
+    if (inCode) { out += esc(ln) + '\n'; continue; }
+    let s = esc(ln)
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/_(.+?)_/g, '<em>$1</em>');
+    if (/^#{1,3} /.test(ln)) {
+      if (inList) { out += '</ul>'; inList = false; }
+      const lvl = ln.match(/^#+/)[0].length;
+      out += `<h${lvl}>${s.replace(/^#+ /, '')}</h${lvl}>`; continue;
+    }
+    if (/^[-*] /.test(ln)) {
+      if (!inList) { out += '<ul>'; inList = true; }
+      out += `<li>${s.replace(/^[-*] /, '')}</li>`; continue;
+    }
+    if (inList) { out += '</ul>'; inList = false; }
+    if (ln.trim() === '---') { out += '<hr style="border:0;border-top:1px solid var(--line)">'; continue; }
+    out += s.trim() ? `<p>${s}</p>` : '';
+  }
+  if (inList) out += '</ul>';
+  return out;
+}
+$('#btn-weekly').onclick = async () => {
+  const w = $('#week-no').value;
+  $('#weekly-body').innerHTML = '<div class="empty">Building the briefing — this pulls every roster, so give it a few seconds.</div>';
+  try {
+    const r = await api('/api/weekly/report' + (w ? `?week=${w}` : ''));
+    $('#weekly-body').innerHTML = md(r.markdown);
+  } catch (e) {
+    $('#weekly-body').innerHTML = setupNeeded('Briefing unavailable', esc(e.message));
+  }
+};
+
+/* --- news ---------------------------------------------------------------- */
+async function loadNews() {
+  try {
+    const t = await api('/api/news/trending?direction=add&limit=15');
+    $('#trend-add').innerHTML = t.players.length ? `<table><tbody>${t.players.map(p => `<tr>
+      <td>${esc(p.name)}${posTag(p.position)}</td>
+      <td style="color:var(--dim)">${esc(p.team || '')}</td>
+      <td class="num">${p.count.toLocaleString()}</td>
+      <td class="warn">${esc(p.injury_status || '')}</td></tr>`).join('')}</tbody></table>`
+      : '<div class="empty">Sleeper returned nothing.</div>';
+  } catch (e) { $('#trend-add').innerHTML = setupNeeded('Trending unavailable', esc(e.message)); }
+
+  try {
+    const inj = await api('/api/news/injuries?mine=true');
+    $('#injuries').innerHTML = inj.injuries.length ? `<table><tbody>${inj.injuries.map(p => `<tr>
+      <td>${esc(p.name)}${posTag(p.position)}</td>
+      <td class="warn">${esc(p.status || '')}</td>
+      <td style="color:var(--dim)">${esc(p.body_part || '')}</td>
+      <td style="color:var(--dim)">${esc(p.practice || '')}</td></tr>`).join('')}</tbody></table>`
+      : '<div class="empty">Nobody on your roster is carrying a designation.</div>';
+  } catch (e) { $('#injuries').innerHTML = setupNeeded('Injury feed unavailable', esc(e.message)); }
+}
+
+/* --- setup --------------------------------------------------------------- */
+async function loadSetup() {
+  const s = STATE.status || await api('/api/status');
+  $('#cfg-league').value = s.league_id ?? '';
+  $('#cfg-team').value = s.my_team_id ?? '';
+  $('#cfg-slot').value = s.my_slot ?? '';
+  $('#cfg-ppr').value = s.ppr ?? 0;
+  $('#status-dump').textContent = JSON.stringify(s, null, 2);
+}
+$('#btn-save-cfg').onclick = async () => {
+  const num = v => v === '' ? null : Number(v);
+  await api('/api/config', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      league_id: num($('#cfg-league').value),
+      my_team_id: num($('#cfg-team').value),
+      my_slot: num($('#cfg-slot').value),
+      ppr: num($('#cfg-ppr').value),
+      risk_aversion: num($('#cfg-risk').value),
+    })
+  });
+  toast('Saved. Every valuation rebuilds on the next request.');
+  loadStatus(); loadSetup();
+};
+
+/* --- boot ---------------------------------------------------------------- */
+(async function () {
+  await loadStatus();
+  loadDraft();
+  loadBoard();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+# ============================================================================
+# LEAGUE CONFIGURATION  --  edit this file, everything downstream re-derives.
+# ============================================================================
+# Anything marked TODO must be filled in before live data will work.
+
+league:
+  # Found in your ESPN league URL:
+  #   https://fantasy.espn.com/football/league?leagueId=XXXXXXX
+  id: 45629683                     # TODO  (integer)
+  season: 2026
+  name: ChatGPT                   # cosmetic
+  # Set true if the league is private (most are). Requires cookies in .env
+  private: true
+  # Your own team id inside the league (ffh will list them for you:
+  #   `uv run ffh league teams`)
+  my_team_id: 11             # TODO
+
+# ---------------------------------------------------------------------------
+# SCORING
+# ---------------------------------------------------------------------------
+# By default ffh pulls the REAL scoring table straight out of your ESPN league
+# settings (statId -> points), so it is always exact. The overrides below are
+# applied on top of that, and are here because you weren't sure about PPR.
+#
+# `mode: espn`      -> use league settings verbatim
+# `mode: overrides` -> use league settings, then apply `overrides` below
+# `mode: manual`    -> ignore ESPN, use ONLY `overrides` (advanced)
+scoring:
+  # VERIFIED 2026-08-13 against ESPN: this league is "Head to Head Points,
+  # 0.5 Points Per Reception". It was assumed to be 0.2 -- it is not. Mode is
+  # `espn` so the real league table is used verbatim and follows any change the
+  # commissioner makes.
+  mode: espn
+  overrides:
+    # Only takes effect under `mode: overrides`. Left here so you can test
+    # what-ifs: set mode to `overrides` and change this to see the board move.
+    receptions: 0.5
+    # Uncomment only if you know these differ from ESPN's league settings.
+    # passing_yards: 0.04        # 1 pt / 25 yds
+    # passing_td: 4
+    # interceptions: -2
+    # rushing_yards: 0.1
+    # rushing_td: 6
+    # receiving_yards: 0.1
+    # receiving_td: 6
+    # fumbles_lost: -2
+    # two_point_conversion: 2
+
+# ---------------------------------------------------------------------------
+# ROSTER / LINEUP  (auto-detected from ESPN; override only if detection is off)
+# ---------------------------------------------------------------------------
+roster:
+  autodetect: true
+  # Used only when autodetect: false, or as the fallback if ESPN is unreachable.
+  starters:
+    QB: 1
+    RB: 2
+    WR: 2
+    TE: 1
+    FLEX: 1        # RB/WR/TE
+    D/ST: 1
+    K: 1
+  bench: 8
+  ir: 1
+  teams: 12        # number of teams in the league
+
+# ---------------------------------------------------------------------------
+# DRAFT
+# ---------------------------------------------------------------------------
+draft:
+  type: snake              # snake | auction
+  date: null               # TODO  ISO8601, e.g. 2026-08-24T19:00:00-05:00
+  my_slot: 6               # read from ESPN's schedule (`ffh draft order`)
+  rounds: 17
+  auction_budget: 200      # auction only
+  # Seconds per pick -- used to decide how much compute the live engine spends.
+  seconds_per_pick: 90
+
+# ---------------------------------------------------------------------------
+# KEEPERS
+# ---------------------------------------------------------------------------
+# Your league: each team keeps ONE player from last season, except two teams
+# which keep a different number. Fill in `config/keepers.yaml` with the actual
+# players. The rules below control how the keeper COST is charged.
+keepers:
+  enabled: true
+  default_count: 1
+  # How the keeper costs a draft pick:
+  #   round_drafted      -> costs the round they were drafted in last year
+  #   round_drafted_minus -> costs (round drafted - `round_penalty`) i.e. earlier
+  #   fixed_round        -> always costs `fixed_round`
+  #   none               -> free, costs no pick
+  cost_rule: round_drafted_minus
+  # You keep a player TWO rounds earlier than where they were drafted last year.
+  # e.g. drafted in the 11th -> you forfeit your 9th round pick.
+  round_penalty: 2
+  undrafted_keeper_round: 10 # cost if the player went undrafted last year
+  # Can the same player be kept in consecutive years?
+  max_consecutive_years: 2
+
+# ---------------------------------------------------------------------------
+# VALUATION MODEL
+# ---------------------------------------------------------------------------
+model:
+  # Where season projections come from, and how they're blended.
+  # Weights are normalized; set a source to 0 to disable it.
+  projection_sources:
+    espn: 0.6            # ESPN's own projected stat lines, rescored to YOUR rules
+    prior_season: 0.25   # last year's actual production, rescored
+    research: 0.15       # agent-authored adjustments (config/adjustments.yaml)
+
+  # Replacement level for VORP: the Nth best player at each position that a
+  # team could reasonably still start. Auto-computed from roster size unless set.
+  replacement_level: auto
+
+  # Risk: how much to discount volatile / injury-prone players.
+  # 0 = pure expected points, 1 = heavily penalize variance.
+  risk_aversion: 0.3
+
+  # Weight on upside for bench picks (late rounds reward variance instead).
+  late_round_upside_bonus: 0.25
+
+  # Games in the fantasy regular season (used for season-total valuation).
+  regular_season_weeks: 14
+  playoff_weeks: [15, 16, 17]
+
+# ---------------------------------------------------------------------------
+# WEEKLY ADVICE
+# ---------------------------------------------------------------------------
+weekly:
+  # How aggressively to chase upside when you're projected to lose big.
+  leverage_start_sit: true
+  # Minimum projected-point edge before ffh recommends a lineup change.
+  start_sit_threshold: 0.75
+  # Only surface trades with at least this much surplus value for you.
+  trade_min_edge: 5.0
+  waiver_budget: 100
+
+# ---------------------------------------------------------------------------
+# DATA
+# ---------------------------------------------------------------------------
+data:
+  # Sleeper's public API is used as a free news/injury/market feed on top of
+  # ESPN: injury designation + body part + practice participation, depth-chart
+  # order, and league-wide trending adds/drops. No account or key needed.
+  # When Sleeper and ESPN disagree on an injury, Sleeper wins -- ESPN's status
+  # is frequently stale.
+  use_sleeper: true
+  cache_dir: data/cache
+  # Seconds before cached ESPN responses are considered stale.
+  cache_ttl_seconds: 900
+  # During a live draft, poll ESPN this often (seconds).
+  live_poll_seconds: 5
