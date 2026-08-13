@@ -25,6 +25,35 @@ from .engine import POSITION_LIMITS, adp_noise
 from .keepers import evaluate_keepers, kept_player_ids, pick_number
 
 
+# Kicker and defense are streamed, not drafted for. Left unconstrained, the
+# greedy takes them in round 4: once the skill slots are filled, a bench player
+# adds exactly zero to the optimal *starting* lineup, so any empty slot -- even
+# a kicker's -- looks like the best remaining gain. Real drafters correctly
+# value bench depth as insurance and option value, which lineup_points cannot
+# see. This league's own history bears that out: K and D/ST go in the final two
+# rounds. Constrain the mock to match rather than model option value, which
+# would cost far more compute than the question is worth.
+STREAM_POSITIONS = ("K", "D/ST")
+STREAM_ROUNDS_FROM_END = 2
+
+
+def VORP_SCORER(player: Player) -> float:  # noqa: N802 - reads as a constant
+    """Value a player by points *over replacement*, floored at zero.
+
+    The mock must optimize in VORP space, not raw points. Every team starts a
+    quarterback, so the QB slot gets filled no matter what -- the question is
+    only how much better your QB is than the one you'd otherwise have. Scoring
+    on raw totals made the greedy take Josh Allen (368 raw, 67 over
+    replacement) ahead of Bijan Robinson (320 raw, 133 over replacement) at
+    every single pick 6, which contradicted both the league's own drafting
+    history and the flat QB value curve.
+
+    Floored at zero so a below-replacement player never makes a slot look worse
+    than leaving it empty.
+    """
+    return max(player.vorp, 0.0)
+
+
 @dataclass
 class MockResult:
     runs: int
@@ -110,6 +139,7 @@ def mock_draft(
     universe = [p for p in ranked if p.id not in pre_taken][: teams * rounds + 80]
 
     my_picks = {pick_number(r, slot, teams, snake): r for r in range(1, rounds + 1)}
+    stream_round = max(1, rounds - STREAM_ROUNDS_FROM_END + 1)
     rng = random.Random(seed)
     result = MockResult(runs=runs, my_slot=slot, rounds=rounds)
 
@@ -125,7 +155,7 @@ def mock_draft(
 
             if overall in my_picks:
                 best, best_gain = None, float("-inf")
-                base = lineup_points(my_roster, roster)
+                base = lineup_points(my_roster, roster, VORP_SCORER)
                 for cand in sorted(
                     available.values(), key=lambda p: p.vorp, reverse=True
                 )[:40]:
@@ -133,11 +163,12 @@ def mock_draft(
                         cand.position, 5
                     ):
                         continue
-                    gain = lineup_points([*my_roster, cand], roster) - base
+                    if cand.position in STREAM_POSITIONS and round_no < stream_round:
+                        continue
+                    gain = lineup_points([*my_roster, cand], roster, VORP_SCORER) - base
                     # Late rounds: a bench player's value is their ceiling.
                     if round_no > roster.starters_total:
                         gain += 0.15 * cand.stdev
-                    gain += 0.05 * cand.vorp  # tiebreak toward raw value
                     if gain > best_gain:
                         best, best_gain = cand, gain
                 if best is None:

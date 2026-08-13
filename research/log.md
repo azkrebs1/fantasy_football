@@ -98,3 +98,47 @@ Two errors caught in the generated prose before it shipped:
 
 **Still outstanding:** player scouting (needs web research, so it waits for the
 limit reset), ten undeclared keepers, and no draft date on ESPN.
+
+## 2026-08-13 (evening) — scouting landed, two model defects fixed
+
+Player scout wrote **26 sourced entries** to `config/adjustments.yaml`, all 26
+names matching ESPN's spelling on first verify. Themes: four receivers whose
+situations changed and whose projections haven't caught up (Garrett Wilson
+healthy after a lost 2025; DJ Moore traded to Buffalo; Ladd McConkey with a new
+LAC OC and Keenan Allen gone; Rome Odunze inheriting Moore's Chicago targets) —
+all at ADP 36-73, exactly the window where the league book says WR has already
+run dry. Plus Tyler Warren (Indy without its top two 2025 WRs) and a fade on
+Jeremiyah Love at ADP 19, where Allgeier has taken most first-team carries.
+
+**The scout caught two real defects in the model. Both verified before fixing.**
+
+1. **Research adjustments were nearly inert.** `projection_sources.research`
+   was 0.15 and the multiplier applied only to that slice, so a scout writing
+   +12% moved the blended projection by **1.8%**. Confirmed arithmetically.
+   Research is not a "projection source" — it's an adjustment, and shrinking it
+   is right in principle but must be visible. Replaced with an explicit
+   `model.research_confidence` (default 0.6): a stated +12% now lands as +7.2%,
+   and the knob says exactly what it does. Test pins the relationship.
+
+2. **The mock drafted Josh Allen at pick 6 in 100% of runs**, contradicting the
+   league's own history (first QB round 6 on median) and the flat QB curve.
+   Cause: the mock's greedy optimized *raw* lineup points, where Allen's 368
+   beats Bijan's 320 — but every team starts a QB, so what matters is value
+   over replacement (Allen 67, Bijan 133). Now optimizes in VORP space.
+   Fixing that exposed a second bug: with skill slots full, a bench player adds
+   exactly zero to the optimal *starting* lineup, so the greedy took a D/ST in
+   round 4 and a kicker in round 5. Constrained K/D-ST to the final two rounds,
+   matching what this league actually does.
+
+Mock from slot 6 now reads RB-RB-RB, WR, WR, TE, depth, QB in round 11.
+
+**Open decision for the user:** the mock's round-1 preference is Jonathan
+Taylor (80%) over JSN; the scout's view is JSN. Both are defensible and the gap
+is small. Also: Darren Waller signed with Carolina 2026-08-12 and is the top
+trending add league-wide by an order of magnitude, but he is **not in ESPN's
+player pool at all**, so he cannot be drafted through the tool — re-check
+nearer the draft.
+
+Seven adjustments carry `expires` dates (Nacua 9/8, Jacobs 9/20,
+McCaffrey/Love/Jefferson/Tyson 9/15, Olave 9/30) and must be re-verified in the
+final 48 hours rather than trusted stale.

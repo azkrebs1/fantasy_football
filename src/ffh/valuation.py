@@ -258,10 +258,19 @@ def build_board(
     weights = cfg.get("model.projection_sources", {}) or {}
     w_espn = float(weights.get("espn", 0.6))
     w_prior = float(weights.get("prior_season", 0.25))
-    w_research = float(weights.get("research", 0.15))
-    total_w = w_espn + w_prior + w_research
+    total_w = w_espn + w_prior
     if total_w <= 0:
-        w_espn, w_prior, w_research, total_w = 1.0, 0.0, 0.0, 1.0
+        w_espn, w_prior, total_w = 1.0, 0.0, 1.0
+
+    # How much of a stated research adjustment actually lands. Research used to
+    # be treated as a third "projection source" weighted at 0.15, which meant a
+    # scout writing +12% moved the player by 1.8% -- the adjustment was very
+    # nearly inert, and nothing said so. Shrinkage toward the unadjusted
+    # projection is right (a camp report is weaker evidence than a season of
+    # data), but it needs to be an explicit, named knob rather than a side
+    # effect of a weight that looked like it meant something else.
+    confidence = float(cfg.get("model.research_confidence", 0.6))
+    confidence = max(0.0, min(1.0, confidence))
 
     risk_aversion = float(cfg.get("model.risk_aversion", 0.3))
 
@@ -278,17 +287,15 @@ def build_board(
             base = p.projected_points
 
         adj = adjustments.get(_norm(p.name))
-        research_value = base
+        blended = base
         if adj:
-            research_value = base * adj.points_multiplier + adj.points_delta
+            stated = base * adj.points_multiplier + adj.points_delta
+            # Shrink the stated adjustment toward the unadjusted projection.
+            blended = base + confidence * (stated - base)
             p.adjustment_note = adj.note
             p._tier_shift = adj.tier_shift  # type: ignore[attr-defined]
             if adj.adp_delta and p.average_draft_position:
                 p.average_draft_position += adj.adp_delta
-
-        blended = (
-            (w_espn + w_prior) * base + w_research * research_value
-        ) / total_w
 
         # Injury designations are a straight availability haircut.
         blended *= p.availability if p.availability > 0 else 0.05

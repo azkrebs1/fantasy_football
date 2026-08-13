@@ -402,6 +402,55 @@ def test_rosters_can_fill_every_starting_slot(board):
     assert not empty, f"team 1 could not fill: {empty}"
 
 
+def test_research_confidence_controls_how_much_an_adjustment_lands(board, tmp_path):
+    """A scout writing +20% must move the player by a visible, predictable
+    amount. Research was previously weighted as a 0.15 'projection source',
+    which silently shrank every stated +12% to +1.8% -- effectively inert, with
+    nothing in the config saying so."""
+    import yaml
+
+    from ffh.valuation import _norm, load_adjustments
+
+    target = board.ranked("WR", limit=1)[0]
+    path = tmp_path / "adjustments.yaml"
+    path.write_text(
+        yaml.safe_dump(
+            {
+                "version": 1,
+                "players": [
+                    {"name": target.name, "points_multiplier": 1.20, "note": "test"}
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    adjustments, _, _ = load_adjustments(path)
+    assert _norm(target.name) in adjustments
+
+    import ffh.valuation as V
+
+    for confidence, expected in ((1.0, 0.20), (0.5, 0.10), (0.0, 0.0)):
+        cfg = make_config(**{"model.research_confidence": confidence})
+        original = V.load_adjustments
+        V.load_adjustments = lambda _p=None, _path=path: original(_path)
+        try:
+            b = build_board(cfg, client=FakeESPNClient(cfg), player_limit=400)
+        finally:
+            V.load_adjustments = original
+
+        moved = b.by_name(target.name)
+        baseline = build_board(
+            make_config(**{"model.research_confidence": 0.0}),
+            client=FakeESPNClient(cfg),
+            player_limit=400,
+        ).by_name(target.name)
+        assert moved and baseline
+        actual = moved.blended_points / baseline.blended_points - 1
+        assert actual == pytest.approx(expected, abs=0.01), (
+            f"confidence {confidence} should land {expected:.0%}, got {actual:.1%}"
+        )
+
+
 # --- waivers ----------------------------------------------------------------
 def test_injured_starter_is_not_the_drop_candidate(board):
     """A one-week QUESTIONABLE tag must not make a genuine starter look

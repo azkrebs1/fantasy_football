@@ -107,7 +107,17 @@ model:
   projection_sources:
     espn: 0.6            # ESPN's own projected stat lines, rescored to YOUR rules
     prior_season: 0.25   # last year's actual production, rescored
-    research: 0.15       # agent-authored adjustments (config/adjustments.yaml)
+
+  # How much of an agent's stated research adjustment actually lands.
+  # 1.0 = a scout writing "+12%" moves the player the full 12%.
+  # 0.6 = it moves 7.2%, shrunk toward the unadjusted projection.
+  # 0.0 = research is ignored entirely.
+  #
+  # Shrinkage is right in principle -- a camp report is weaker evidence than a
+  # season of production -- but it must be visible. This was previously buried
+  # as a 0.15 "projection source" weight, which silently reduced every stated
+  # +12% to +1.8%. Raise this if you want scouting to bite harder.
+  research_confidence: 0.6
 
   # Replacement level for VORP: the Nth best player at each position that a
   # team could reasonably still start. Auto-computed from roster size unless set.
