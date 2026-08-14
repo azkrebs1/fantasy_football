@@ -51,6 +51,9 @@ class Adjustment:
     note: str | None = None
     source: str | None = None
     expires: dt.date | None = None
+    # When the research was written. Distinct from `expires`: an entry can be
+    # unexpired and still stale, which is what matters for a camp report.
+    written: dt.date | None = None
 
     @property
     def active(self) -> bool:
@@ -96,6 +99,19 @@ def _norm(name: str) -> str:
     return "".join(c for c in (name or "").lower() if c.isalnum())
 
 
+def _as_date(value: object) -> dt.date | None:
+    if isinstance(value, dt.datetime):
+        return value.date()
+    if isinstance(value, dt.date):
+        return value
+    if isinstance(value, str):
+        try:
+            return dt.date.fromisoformat(value)
+        except ValueError:
+            return None
+    return None
+
+
 # --- adjustments ------------------------------------------------------------
 def load_adjustments(path: Path | None = None) -> tuple[dict[str, Adjustment], list[str], list[str]]:
     path = path or CONFIG_DIR / "adjustments.yaml"
@@ -107,12 +123,8 @@ def load_adjustments(path: Path | None = None) -> tuple[dict[str, Adjustment], l
     for entry in raw.get("players") or []:
         if not isinstance(entry, dict) or not entry.get("name"):
             continue
-        expires = entry.get("expires")
-        if isinstance(expires, str):
-            try:
-                expires = dt.date.fromisoformat(expires)
-            except ValueError:
-                expires = None
+        expires = _as_date(entry.get("expires"))
+        written = _as_date(entry.get("date"))
         adj = Adjustment(
             name=entry["name"],
             points_multiplier=float(entry.get("points_multiplier", 1.0) or 1.0),
@@ -122,7 +134,8 @@ def load_adjustments(path: Path | None = None) -> tuple[dict[str, Adjustment], l
             adp_delta=float(entry.get("adp_delta", 0.0) or 0.0),
             note=entry.get("note"),
             source=entry.get("source"),
-            expires=expires if isinstance(expires, dt.date) else None,
+            expires=expires,
+            written=written,
         )
         if adj.active:
             adjustments[_norm(adj.name)] = adj

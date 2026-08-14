@@ -1,0 +1,849 @@
+{
+  "at": "2026-08-14T02:32:43",
+  "players": {
+    "Bijan Robinson": {
+      "rank": 1,
+      "vorp": 133.4,
+      "injury": "ACTIVE",
+      "tier": 1,
+      "position": "RB"
+    },
+    "Jonathan Taylor": {
+      "rank": 2,
+      "vorp": 120.8,
+      "injury": "ACTIVE",
+      "tier": 2,
+      "position": "RB"
+    },
+    "Jaxon Smith-Njigba": {
+      "rank": 3,
+      "vorp": 118.2,
+      "injury": "ACTIVE",
+      "tier": 1,
+      "position": "WR"
+    },
+    "Ja'Marr Chase": {
+      "rank": 4,
+      "vorp": 96.5,
+      "injury": "ACTIVE",
+      "tier": 2,
+      "position": "WR"
+    },
+    "Amon-Ra St. Brown": {
+      "rank": 5,
+      "vorp": 93.2,
+      "injury": "ACTIVE",
+      "tier": 2,
+      "position": "WR"
+    },
+    "De'Von Achane": {
+      "rank": 6,
+      "vorp": 89.0,
+      "injury": "ACTIVE",
+      "tier": 3,
+      "position": "RB"
+    },
+    "James Cook III": {
+      "rank": 7,
+      "vorp": 88.7,
+      "injury": "ACTIVE",
+      "tier": 3,
+      "position": "RB"
+    },
+    "Derrick Henry": {
+      "rank": 8,
+      "vorp": 86.6,
+      "injury": "ACTIVE",
+      "tier": 3,
+      "position": "RB"
+    },
+    "Jahmyr Gibbs": {
+      "rank": 9,
+      "vorp": 70.7,
+      "injury": "QUESTIONABLE",
+      "tier": 4,
+      "position": "RB"
+    },
+    "Chase Brown": {
+      "rank": 10,
+      "vorp": 66.1,
+      "injury": "ACTIVE",
+      "tier": 5,
+      "position": "RB"
+    },
+    "Trey McBride": {
+      "rank": 11,
+      "vorp": 66.0,
+      "injury": "ACTIVE",
+      "tier": 1,
+      "position": "TE"
+    },
+    "Saquon Barkley": {
+      "rank": 12,
+      "vorp": 64.7,
+      "injury": "ACTIVE",
+      "tier": 5,
+      "position": "RB"
+    },
+    "Ashton Jeanty": {
+      "rank": 13,
+      "vorp": 63.6,
+      "injury": "ACTIVE",
+      "tier": 5,
+      "position": "RB"
+    },
+    "Breece Hall": {
+      "rank": 14,
+      "vorp": 61.2,
+      "injury": "ACTIVE",
+      "tier": 5,
+      "position": "RB"
+    },
+    "Javonte Williams": {
+      "rank": 15,
+      "vorp": 60.2,
+      "injury": "ACTIVE",
+      "tier": 5,
+      "position": "RB"
+    },
+    "Kenneth Walker III": {
+      "rank": 16,
+      "vorp": 56.3,
+      "injury": "ACTIVE",
+      "tier": 5,
+      "position": "RB"
+    },
+    "Puka Nacua": {
+      "rank": 17,
+      "vorp": 53.7,
+      "injury": "QUESTIONABLE",
+      "tier": 3,
+      "position": "WR"
+    },
+    "CeeDee Lamb": {
+      "rank": 18,
+      "vorp": 52.4,
+      "injury": "ACTIVE",
+      "tier": 3,
+      "position": "WR"
+    },
+    "Josh Allen": {
+      "rank": 19,
+      "vorp": 50.9,
+      "injury": "ACTIVE",
+      "tier": 1,
+      "position": "QB"
+    },
+    "Kyren Williams": {
+      "rank": 20,
+      "vorp": 50.1,
+      "injury": "ACTIVE",
+      "tier": 6,
+      "position": "RB"
+    },
+    "Christian McCaffrey": {
+      "rank": 21,
+      "vorp": 48.5,
+      "injury": "QUESTIONABLE",
+      "tier": 6,
+      "position": "RB"
+    },
+    "Jeremiyah Love": {
+      "rank": 22,
+      "vorp": 47.4,
+      "injury": "ACTIVE",
+      "tier": 7,
+      "position": "RB"
+    },
+    "George Pickens": {
+      "rank": 23,
+      "vorp": 46.7,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "WR"
+    },
+    "Travis Etienne Jr.": {
+      "rank": 24,
+      "vorp": 42.1,
+      "injury": "ACTIVE",
+      "tier": 7,
+      "position": "RB"
+    },
+    "Drake London": {
+      "rank": 25,
+      "vorp": 38.7,
+      "injury": "ACTIVE",
+      "tier": 5,
+      "position": "WR"
+    },
+    "D'Andre Swift": {
+      "rank": 26,
+      "vorp": 38.4,
+      "injury": "ACTIVE",
+      "tier": 6,
+      "position": "RB"
+    },
+    "A.J. Brown": {
+      "rank": 27,
+      "vorp": 37.1,
+      "injury": "ACTIVE",
+      "tier": 5,
+      "position": "WR"
+    },
+    "Justin Jefferson": {
+      "rank": 28,
+      "vorp": 37.0,
+      "injury": "ACTIVE",
+      "tier": 5,
+      "position": "WR"
+    },
+    "Nico Collins": {
+      "rank": 29,
+      "vorp": 36.6,
+      "injury": "ACTIVE",
+      "tier": 5,
+      "position": "WR"
+    },
+    "Brock Bowers": {
+      "rank": 30,
+      "vorp": 34.8,
+      "injury": "ACTIVE",
+      "tier": 2,
+      "position": "TE"
+    },
+    "Zay Flowers": {
+      "rank": 31,
+      "vorp": 34.1,
+      "injury": "ACTIVE",
+      "tier": 5,
+      "position": "WR"
+    },
+    "Texans D/ST": {
+      "rank": 32,
+      "vorp": 32.9,
+      "injury": "ACTIVE",
+      "tier": 1,
+      "position": "D/ST"
+    },
+    "Davante Adams": {
+      "rank": 33,
+      "vorp": 32.8,
+      "injury": "ACTIVE",
+      "tier": 5,
+      "position": "WR"
+    },
+    "Tyler Warren": {
+      "rank": 34,
+      "vorp": 30.7,
+      "injury": "ACTIVE",
+      "tier": 2,
+      "position": "TE"
+    },
+    "Tetairoa McMillan": {
+      "rank": 35,
+      "vorp": 30.6,
+      "injury": "ACTIVE",
+      "tier": 5,
+      "position": "WR"
+    },
+    "Omarion Hampton": {
+      "rank": 36,
+      "vorp": 30.1,
+      "injury": "ACTIVE",
+      "tier": 8,
+      "position": "RB"
+    },
+    "Seahawks D/ST": {
+      "rank": 37,
+      "vorp": 28.2,
+      "injury": "ACTIVE",
+      "tier": 2,
+      "position": "D/ST"
+    },
+    "Rashee Rice": {
+      "rank": 38,
+      "vorp": 25.6,
+      "injury": "ACTIVE",
+      "tier": 6,
+      "position": "WR"
+    },
+    "Jameson Williams": {
+      "rank": 39,
+      "vorp": 25.0,
+      "injury": "ACTIVE",
+      "tier": 6,
+      "position": "WR"
+    },
+    "Broncos D/ST": {
+      "rank": 40,
+      "vorp": 24.9,
+      "injury": "ACTIVE",
+      "tier": 2,
+      "position": "D/ST"
+    },
+    "Quinshon Judkins": {
+      "rank": 41,
+      "vorp": 23.7,
+      "injury": "ACTIVE",
+      "tier": 9,
+      "position": "RB"
+    },
+    "Colston Loveland": {
+      "rank": 42,
+      "vorp": 22.8,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "TE"
+    },
+    "Brandon Aubrey": {
+      "rank": 43,
+      "vorp": 22.6,
+      "injury": "ACTIVE",
+      "tier": 1,
+      "position": "K"
+    },
+    "Chris Olave": {
+      "rank": 44,
+      "vorp": 22.3,
+      "injury": "ACTIVE",
+      "tier": 7,
+      "position": "WR"
+    },
+    "Ladd McConkey": {
+      "rank": 45,
+      "vorp": 20.7,
+      "injury": "ACTIVE",
+      "tier": 5,
+      "position": "WR"
+    },
+    "Tee Higgins": {
+      "rank": 46,
+      "vorp": 19.4,
+      "injury": "ACTIVE",
+      "tier": 6,
+      "position": "WR"
+    },
+    "Cam Skattebo": {
+      "rank": 47,
+      "vorp": 18.2,
+      "injury": "ACTIVE",
+      "tier": 10,
+      "position": "RB"
+    },
+    "TreVeyon Henderson": {
+      "rank": 48,
+      "vorp": 17.9,
+      "injury": "ACTIVE",
+      "tier": 10,
+      "position": "RB"
+    },
+    "Jason Myers": {
+      "rank": 49,
+      "vorp": 17.1,
+      "injury": "ACTIVE",
+      "tier": 2,
+      "position": "K"
+    },
+    "DJ Moore": {
+      "rank": 50,
+      "vorp": 16.9,
+      "injury": "ACTIVE",
+      "tier": 5,
+      "position": "WR"
+    },
+    "Drake Maye": {
+      "rank": 51,
+      "vorp": 15.9,
+      "injury": "ACTIVE",
+      "tier": 2,
+      "position": "QB"
+    },
+    "Ka'imi Fairbairn": {
+      "rank": 52,
+      "vorp": 15.3,
+      "injury": "ACTIVE",
+      "tier": 2,
+      "position": "K"
+    },
+    "Rams D/ST": {
+      "rank": 53,
+      "vorp": 14.1,
+      "injury": "ACTIVE",
+      "tier": 3,
+      "position": "D/ST"
+    },
+    "Steelers D/ST": {
+      "rank": 54,
+      "vorp": 13.7,
+      "injury": "ACTIVE",
+      "tier": 3,
+      "position": "D/ST"
+    },
+    "Garrett Wilson": {
+      "rank": 55,
+      "vorp": 13.6,
+      "injury": "ACTIVE",
+      "tier": 5,
+      "position": "WR"
+    },
+    "Kyle Pitts Sr.": {
+      "rank": 56,
+      "vorp": 11.6,
+      "injury": "ACTIVE",
+      "tier": 5,
+      "position": "TE"
+    },
+    "Rome Odunze": {
+      "rank": 57,
+      "vorp": 11.3,
+      "injury": "ACTIVE",
+      "tier": 6,
+      "position": "WR"
+    },
+    "Cameron Dicker": {
+      "rank": 58,
+      "vorp": 11.1,
+      "injury": "ACTIVE",
+      "tier": 3,
+      "position": "K"
+    },
+    "Rico Dowdle": {
+      "rank": 59,
+      "vorp": 10.3,
+      "injury": "ACTIVE",
+      "tier": 11,
+      "position": "RB"
+    },
+    "Carnell Tate": {
+      "rank": 60,
+      "vorp": 9.2,
+      "injury": "ACTIVE",
+      "tier": 6,
+      "position": "WR"
+    },
+    "Jaylen Warren": {
+      "rank": 61,
+      "vorp": 8.7,
+      "injury": "ACTIVE",
+      "tier": 11,
+      "position": "RB"
+    },
+    "Browns D/ST": {
+      "rank": 62,
+      "vorp": 8.2,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "D/ST"
+    },
+    "Harold Fannin Jr.": {
+      "rank": 63,
+      "vorp": 7.9,
+      "injury": "ACTIVE",
+      "tier": 5,
+      "position": "TE"
+    },
+    "Dallas Goedert": {
+      "rank": 64,
+      "vorp": 6.6,
+      "injury": "ACTIVE",
+      "tier": 5,
+      "position": "TE"
+    },
+    "Courtland Sutton": {
+      "rank": 65,
+      "vorp": 6.2,
+      "injury": "ACTIVE",
+      "tier": 6,
+      "position": "WR"
+    },
+    "Travis Kelce": {
+      "rank": 66,
+      "vorp": 5.6,
+      "injury": "ACTIVE",
+      "tier": 5,
+      "position": "TE"
+    },
+    "Tony Pollard": {
+      "rank": 67,
+      "vorp": 5.6,
+      "injury": "ACTIVE",
+      "tier": 11,
+      "position": "RB"
+    },
+    "Eagles D/ST": {
+      "rank": 68,
+      "vorp": 4.3,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "D/ST"
+    },
+    "Jalen Hurts": {
+      "rank": 69,
+      "vorp": 3.3,
+      "injury": "ACTIVE",
+      "tier": 3,
+      "position": "QB"
+    },
+    "David Montgomery": {
+      "rank": 70,
+      "vorp": 3.0,
+      "injury": "ACTIVE",
+      "tier": 11,
+      "position": "RB"
+    },
+    "Bucky Irving": {
+      "rank": 71,
+      "vorp": 2.7,
+      "injury": "ACTIVE",
+      "tier": 11,
+      "position": "RB"
+    },
+    "Rhamondre Stevenson": {
+      "rank": 72,
+      "vorp": 2.1,
+      "injury": "ACTIVE",
+      "tier": 11,
+      "position": "RB"
+    },
+    "Patriots D/ST": {
+      "rank": 73,
+      "vorp": 1.8,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "D/ST"
+    },
+    "Cam Little": {
+      "rank": 74,
+      "vorp": -0.3,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "K"
+    },
+    "Ravens D/ST": {
+      "rank": 75,
+      "vorp": -0.3,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "D/ST"
+    },
+    "Matthew Stafford": {
+      "rank": 76,
+      "vorp": -0.5,
+      "injury": "ACTIVE",
+      "tier": 3,
+      "position": "QB"
+    },
+    "Eddy Pineiro": {
+      "rank": 77,
+      "vorp": -1.7,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "K"
+    },
+    "Tyler Loop": {
+      "rank": 78,
+      "vorp": -2.2,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "K"
+    },
+    "Trey Smack": {
+      "rank": 79,
+      "vorp": -2.4,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "K"
+    },
+    "Jake Ferguson": {
+      "rank": 80,
+      "vorp": -2.6,
+      "injury": "ACTIVE",
+      "tier": 6,
+      "position": "TE"
+    },
+    "Josh Jacobs": {
+      "rank": 81,
+      "vorp": -2.8,
+      "injury": "QUESTIONABLE",
+      "tier": 12,
+      "position": "RB"
+    },
+    "Lions D/ST": {
+      "rank": 82,
+      "vorp": -3.7,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "D/ST"
+    },
+    "Michael Pittman Jr.": {
+      "rank": 83,
+      "vorp": -3.9,
+      "injury": "ACTIVE",
+      "tier": 7,
+      "position": "WR"
+    },
+    "Will Reichard": {
+      "rank": 84,
+      "vorp": -4.0,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "K"
+    },
+    "Chiefs D/ST": {
+      "rank": 85,
+      "vorp": -4.0,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "D/ST"
+    },
+    "Parker Washington": {
+      "rank": 86,
+      "vorp": -4.2,
+      "injury": "ACTIVE",
+      "tier": 7,
+      "position": "WR"
+    },
+    "Terry McLaurin": {
+      "rank": 87,
+      "vorp": -4.2,
+      "injury": "ACTIVE",
+      "tier": 7,
+      "position": "WR"
+    },
+    "Kenny Gainwell": {
+      "rank": 88,
+      "vorp": -4.3,
+      "injury": "ACTIVE",
+      "tier": 12,
+      "position": "RB"
+    },
+    "Quentin Johnston": {
+      "rank": 89,
+      "vorp": -4.9,
+      "injury": "ACTIVE",
+      "tier": 7,
+      "position": "WR"
+    },
+    "Harrison Butker": {
+      "rank": 90,
+      "vorp": -5.2,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "K"
+    },
+    "Stefon Diggs": {
+      "rank": 91,
+      "vorp": -5.6,
+      "injury": "ACTIVE",
+      "tier": 7,
+      "position": "WR"
+    },
+    "Cairo Santos": {
+      "rank": 92,
+      "vorp": -5.7,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "K"
+    },
+    "Chargers D/ST": {
+      "rank": 93,
+      "vorp": -5.8,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "D/ST"
+    },
+    "Michael Wilson": {
+      "rank": 94,
+      "vorp": -6.0,
+      "injury": "ACTIVE",
+      "tier": 7,
+      "position": "WR"
+    },
+    "Chase McLaughlin": {
+      "rank": 95,
+      "vorp": -6.1,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "K"
+    },
+    "Dalton Kincaid": {
+      "rank": 96,
+      "vorp": -6.3,
+      "injury": "ACTIVE",
+      "tier": 6,
+      "position": "TE"
+    },
+    "Sam LaPorta": {
+      "rank": 97,
+      "vorp": -6.4,
+      "injury": "ACTIVE",
+      "tier": 6,
+      "position": "TE"
+    },
+    "Evan McPherson": {
+      "rank": 98,
+      "vorp": -6.4,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "K"
+    },
+    "Jake Bates": {
+      "rank": 99,
+      "vorp": -6.4,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "K"
+    },
+    "Emeka Egbuka": {
+      "rank": 100,
+      "vorp": -6.4,
+      "injury": "QUESTIONABLE",
+      "tier": 7,
+      "position": "WR"
+    },
+    "Juwan Johnson": {
+      "rank": 101,
+      "vorp": -6.6,
+      "injury": "ACTIVE",
+      "tier": 6,
+      "position": "TE"
+    },
+    "Mark Andrews": {
+      "rank": 102,
+      "vorp": -6.9,
+      "injury": "ACTIVE",
+      "tier": 6,
+      "position": "TE"
+    },
+    "DeVonta Smith": {
+      "rank": 103,
+      "vorp": -7.0,
+      "injury": "QUESTIONABLE",
+      "tier": 7,
+      "position": "WR"
+    },
+    "Chris Boswell": {
+      "rank": 104,
+      "vorp": -7.0,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "K"
+    },
+    "Rachaad White": {
+      "rank": 105,
+      "vorp": -7.1,
+      "injury": "ACTIVE",
+      "tier": 12,
+      "position": "RB"
+    },
+    "Jacory Croskey-Merritt": {
+      "rank": 106,
+      "vorp": -7.3,
+      "injury": "ACTIVE",
+      "tier": 12,
+      "position": "RB"
+    },
+    "Jaguars D/ST": {
+      "rank": 107,
+      "vorp": -7.3,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "D/ST"
+    },
+    "Trevor Lawrence": {
+      "rank": 108,
+      "vorp": -7.4,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "QB"
+    },
+    "Hunter Henry": {
+      "rank": 109,
+      "vorp": -7.5,
+      "injury": "ACTIVE",
+      "tier": 6,
+      "position": "TE"
+    },
+    "Brian Thomas Jr.": {
+      "rank": 110,
+      "vorp": -7.5,
+      "injury": "ACTIVE",
+      "tier": 7,
+      "position": "WR"
+    },
+    "Nick Folk": {
+      "rank": 111,
+      "vorp": -8.2,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "K"
+    },
+    "Bhayshul Tuten": {
+      "rank": 112,
+      "vorp": -8.3,
+      "injury": "ACTIVE",
+      "tier": 12,
+      "position": "RB"
+    },
+    "Blake Corum": {
+      "rank": 113,
+      "vorp": -8.4,
+      "injury": "ACTIVE",
+      "tier": 12,
+      "position": "RB"
+    },
+    "Buccaneers D/ST": {
+      "rank": 114,
+      "vorp": -8.4,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "D/ST"
+    },
+    "Dominic Zvada": {
+      "rank": 115,
+      "vorp": -8.4,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "K"
+    },
+    "Bears D/ST": {
+      "rank": 116,
+      "vorp": -8.6,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "D/ST"
+    },
+    "Harrison Mevis": {
+      "rank": 117,
+      "vorp": -8.8,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "K"
+    },
+    "Luther Burden III": {
+      "rank": 118,
+      "vorp": -9.2,
+      "injury": "ACTIVE",
+      "tier": 7,
+      "position": "WR"
+    },
+    "Kyle Monangai": {
+      "rank": 119,
+      "vorp": -9.4,
+      "injury": "ACTIVE",
+      "tier": 12,
+      "position": "RB"
+    },
+    "Vikings D/ST": {
+      "rank": 120,
+      "vorp": -9.9,
+      "injury": "ACTIVE",
+      "tier": 4,
+      "position": "D/ST"
+    }
+  },
+  "keepers": [
+    "Cam Skattebo",
+    "Quinshon Judkins"
+  ]
+}

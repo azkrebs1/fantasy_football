@@ -185,6 +185,61 @@ def demo(
 
 
 @app.command()
+def prep(
+    scenarios: int = typer.Option(300, "--scenarios", help="Scenario drafts to run. 0 skips."),
+    fresh: bool = typer.Option(True, "--fresh/--cached", help="Refetch from ESPN."),
+) -> None:
+    """One-shot pre-draft refresh, reporting what changed since last time.
+
+    Safe to run on a schedule. Most of the value is in the diff -- a quiet
+    report means nothing moved and the plan still stands.
+    """
+    from .draft.keeper_predict import forecast_keepers, render_forecast
+    from .draft.keepers import load_keeper_entries
+    from .league import load_teams
+    from .prep import diff_against_last, render_diff
+
+    cfg = reload_config()
+    if fresh:
+        with ESPNClient(cfg) as client:
+            client.cache.clear()
+
+    _, board = _board(use_cache=not fresh)
+
+    with ESPNClient(cfg) as client:
+        teams = load_teams(client, board, cfg)
+
+    declared: dict[int, str] = {}
+    by_name = {t.name.strip().lower(): t.id for t in teams}
+    for entry in load_keeper_entries():
+        tid = by_name.get(entry.team.strip().lower())
+        if tid is not None:
+            declared[tid] = entry.player_name
+
+    diff = diff_against_last(board, sorted(declared.values()), cfg)
+    console.print(render_diff(diff))
+
+    forecast = forecast_keepers(board, teams, cfg, declared=declared)
+    console.print("\n[bold]Keeper forecast[/bold]")
+    console.print(render_forecast(forecast, limit=12))
+
+    mine = forecast.by_team.get(cfg.my_team_id or -1)
+    if mine:
+        best = mine[0]
+        console.print(
+            f"\n[bold]Our keeper:[/bold] {best.player.name} at a round-"
+            f"{best.cost_round} cost, surplus {best.surplus:+.1f}"
+        )
+
+    if scenarios > 0:
+        from .draft.scenarios import render, run_scenarios
+
+        console.print(f"\n[dim]Running {scenarios} scenario drafts…[/dim]")
+        result = run_scenarios(board, cfg, forecast, runs=scenarios)
+        console.print(render(result, picks=3))
+
+
+@app.command()
 def serve(
     host: str = "127.0.0.1",
     port: int = 8765,
