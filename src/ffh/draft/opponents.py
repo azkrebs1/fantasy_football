@@ -30,7 +30,7 @@ from ..models import Player
 SKILL = ("QB", "RB", "WR", "TE")
 
 # Roster sanity: nobody takes a fourth quarterback.
-POSITION_LIMITS = {"QB": 3, "RB": 7, "WR": 7, "TE": 3, "K": 2, "D/ST": 2}
+POSITION_LIMITS = {"QB": 2, "RB": 7, "WR": 7, "TE": 2, "K": 1, "D/ST": 1}
 
 # Kickers and defenses are streamed. Before this round, opponents essentially
 # never take one -- confirmed by five seasons of this league's drafts.
@@ -148,13 +148,15 @@ class OpponentModel:
             return None
 
         stream_round = max(1, rounds_total - STREAM_ROUNDS_FROM_END + 1)
-        pool = []
-        for p in available[:consider]:
-            if roster_counts.get(p.position, 0) >= POSITION_LIMITS.get(p.position, 5):
-                continue
-            if p.position in STREAM_POSITIONS and round_no < stream_round:
-                continue
-            pool.append(p)
+        # Filter first, truncate second. Late in the draft the top of the
+        # available list is all kickers and defenses, so truncating first
+        # leaves nothing eligible and the fallback drafts them anyway.
+        pool = [
+            p
+            for p in available
+            if roster_counts.get(p.position, 0) < POSITION_LIMITS.get(p.position, 5)
+            and not (p.position in STREAM_POSITIONS and round_no < stream_round)
+        ][:consider]
         if not pool:
             pool = available[:consider] or available
 

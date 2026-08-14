@@ -413,6 +413,71 @@ def draft_order(json_out: bool = typer.Option(False, "--json")) -> None:
         )
 
 
+@draft_app.command("forecast-keepers")
+def draft_forecast_keepers(
+    json_out: bool = typer.Option(False, "--json"),
+    top: int = typer.Option(14, "--top", "-n"),
+) -> None:
+    """Predict the keepers that haven't been declared yet.
+
+    A team keeps whoever gives them the most surplus: player value minus what
+    the forfeited pick would normally buy. ESPN tells us who is rostered and
+    the league's own draft history tells us what round each of them cost, so
+    this is computable rather than guesswork -- but it is still a forecast, and
+    the probabilities say how confident it is.
+    """
+    cfg, board = _board()
+    from .draft.keeper_predict import forecast_keepers, render_forecast
+    from .draft.keepers import load_keeper_entries
+    from .league import load_teams
+
+    with ESPNClient(cfg) as client:
+        teams = load_teams(client, board, cfg)
+
+    # Anything already declared in keepers.yaml is fact, not forecast.
+    declared: dict[int, str] = {}
+    by_name = {t.name.strip().lower(): t.id for t in teams}
+    for entry in load_keeper_entries():
+        tid = by_name.get(entry.team.strip().lower())
+        if tid is not None:
+            declared[tid] = entry.player_name
+
+    forecast = forecast_keepers(board, teams, cfg, declared=declared)
+
+    if json_out:
+        print(jsonlib.dumps({
+            "declared": declared,
+            "forecast": [c.as_dict() for c in forecast.most_likely()],
+            "by_team": {
+                str(tid): [c.as_dict() for c in cands]
+                for tid, cands in forecast.by_team.items()
+            },
+        }, indent=2))
+        return
+
+    console.print(render_forecast(forecast, limit=top))
+    console.print(
+        f"\n[dim]{len(declared)} declared, {len(forecast.by_team)} forecast. "
+        "Probabilities come from a softmax over surplus -- a team with one "
+        "obvious keeper scores near 100%, one with several similar options "
+        "spreads out.[/dim]"
+    )
+
+    mine = forecast.by_team.get(cfg.my_team_id or -1)
+    if mine:
+        best = mine[0]
+        console.print(
+            f"\n[bold]Your keeper:[/bold] {best.player.name} "
+            f"({best.player.position}) at a round-{best.cost_round} cost — "
+            f"surplus {best.surplus:+.1f}."
+        )
+        for alt in mine[1:3]:
+            console.print(
+                f"  [dim]alternative: {alt.player.name} (R{alt.cost_round}, "
+                f"{alt.surplus:+.1f})[/dim]"
+            )
+
+
 @draft_app.command("status")
 def draft_status() -> None:
     """Where the draft stands right now."""
@@ -499,6 +564,44 @@ def draft_reset(
         )
     reset_log()
     console.print("Draft log cleared.")
+
+
+@draft_app.command("scenarios")
+def draft_scenarios(
+    runs: int = typer.Option(300, "--runs"),
+    picks: int = typer.Option(4, "--picks", help="How many of our picks to detail."),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Thousands of drafts, sampling over who gets kept.
+
+    A single mock assumes one version of the world. With ten keepers still
+    undeclared that assumption is doing most of the work, so this samples
+    keeper sets from the forecast and integrates over them.
+    """
+    cfg, board = _board()
+    from .draft.keeper_predict import forecast_keepers
+    from .draft.keepers import load_keeper_entries
+    from .draft.scenarios import render, run_scenarios
+    from .league import load_teams
+
+    with ESPNClient(cfg) as client:
+        teams = load_teams(client, board, cfg)
+
+    declared: dict[int, str] = {}
+    by_name = {t.name.strip().lower(): t.id for t in teams}
+    for entry in load_keeper_entries():
+        tid = by_name.get(entry.team.strip().lower())
+        if tid is not None:
+            declared[tid] = entry.player_name
+
+    forecast = forecast_keepers(board, teams, cfg, declared=declared)
+    console.print(f"[dim]Running {runs} drafts with sampled keepers…[/dim]")
+    result = run_scenarios(board, cfg, forecast, runs=runs)
+
+    if json_out:
+        print(jsonlib.dumps(result.as_dict(), indent=2))
+        return
+    console.print(render(result, picks=picks))
 
 
 @draft_app.command("mock")

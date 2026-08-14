@@ -341,6 +341,34 @@ def test_draft_state_starts_at_pick_one_before_the_draft(board):
     assert state.rounds == 17, "round count comes from ESPN's schedule, not config"
 
 
+def test_late_round_pool_does_not_collapse_into_kickers(board):
+    """By the late rounds the top of the board by VORP is entirely kickers and
+    defenses, because nobody has drafted them yet. Truncating to a window
+    *before* filtering left nothing eligible, and the fallback then drafted
+    them anyway -- producing rosters with four defenses."""
+    from ffh.draft.opponents import POSITION_LIMITS, build_model
+
+    cfg = make_config()
+    model = build_model()
+    rng = __import__("random").Random(0)
+
+    # A pool where the highest-VORP players are all streamers.
+    streamers = board.ranked("K", limit=8) + board.ranked("D/ST", limit=8)
+    skill = board.ranked("RB", limit=10)
+    pool = streamers + skill
+    board_rank = {p.id: i + 1 for i, p in enumerate(board.ranked())}
+
+    pick = model.choose(
+        pool, team_id=1, overall_pick=40, round_no=4, rounds_total=17,
+        roster_counts={}, board_rank=board_rank, rng=rng,
+    )
+    assert pick is not None
+    assert pick.position not in ("K", "D/ST"), (
+        "must reach past the streamers to an eligible skill player in round 4"
+    )
+    assert POSITION_LIMITS["QB"] <= 2, "a one-QB league should not roster three"
+
+
 # --- keepers ----------------------------------------------------------------
 def test_keeper_cost_rule():
     cfg = make_config()
