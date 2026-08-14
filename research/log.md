@@ -142,3 +142,79 @@ nearer the draft.
 Seven adjustments carry `expires` dates (Nacua 9/8, Jacobs 9/20,
 McCaffrey/Love/Jefferson/Tyson 9/15, Olave 9/30) and must be re-verified in the
 final 48 hours rather than trusted stale.
+
+## 2026-08-14 — draft date set; survival model rebuilt on measurement
+
+Draft confirmed for **2026-08-29 19:00 ET**, 15 days out. Set in league.yaml.
+
+### The survival model was worse than a coin flip
+
+Checked the engine's core output — "will he still be there at my next pick" —
+against five seasons of real drafts for the first time. Brier skill **-0.042**:
+worse than always guessing the base rate. Players it gave a 1.4% survival
+chance survived **50%** of the time.
+
+Two independent causes, both measured before being fixed:
+
+1. **Keepers were treated as available.** They appear in the pick log at the
+   round they cost their owner, but are off the board from pick 1. Leaving them
+   in made the best available player appear to survive half of all 12-pick
+   windows, which masked the real shape of the curve.
+2. **A marginal statistic used as a process parameter.** The calibration
+   measures sd(consensus ADP − actual pick); fed straight into an argmin over
+   candidates it concentrates removal onto the top of the board far more
+   tightly than real drafts do. Fitting the scale against the observed survival
+   curve gives **3.5**, cutting curve RMSE from 0.237 to 0.085.
+
+Brier skill now **+0.239**, and reported probabilities pass through a fitted
+correction, so a displayed 40% means 40%.
+
+A test asserting the 1.01 "almost never" lasts to pick 10 turned out to encode
+intuition rather than data — this league's real rate is near 40%, because
+consensus ADP is redraft-based while keepers scramble the top of the board.
+
+### Opponent model — honest negative result
+
+Built `draft/opponents.py` fitting each manager's positional timing. On
+next-pick prediction it beats generic ADP by 0.9pp against a 1.6pp standard
+error: **noise, not signal**. It earns its place through survival calibration,
+not pick prediction. Its per-manager reach term was removed after measuring as
+exactly inert — a scalar bias shifts every candidate equally inside one pick and
+cannot change which player is taken.
+
+### Keeper forecasting
+
+Ten of twelve keepers remain undeclared, and they matter more than anything
+else. But they are predictable: a team keeps whoever gives the most surplus, and
+we have both the rosters (ESPN) and the round each player cost (league history).
+
+**Our own keeper: Travis Etienne Jr., round-8 cost, surplus +47.6 (91%).**
+Highest-value single decision on the board.
+
+Also predicted: Jaxon Smith-Njigba kept ~52% by "Njigba's in Paris" — he is one
+of our scouted targets, so the pick-6 plan must branch on it.
+
+`ffh draft scenarios` now samples keeper sets across hundreds of drafts so
+availability integrates over that uncertainty rather than assuming one world.
+
+### Three simulator bugs found building the scenario engine
+
+- Truncating the candidate window before filtering it. Late in a draft the top
+  of the board by VORP is entirely kickers and defenses, so the window filtered
+  to nothing and the fallback drafted them anyway — rosters with 4.5 defenses.
+- Once starting slots fill, every pick scores a flat zero gain, so ties broke
+  toward raw VORP, which is always a streamer. Now broken by upside weighted by
+  how many of the position you start.
+- Position limits allowed 3 QB and 3 TE in a league that starts one of each.
+
+Roster shape now comes out RB 6.7 / WR 5.9 / TE 1.4 / QB 1.2 / D/ST 1.0 / K 0.8.
+
+### Live draft path verified
+
+Dry-ran the war-room flow: logged five opponent picks, got a recommendation on
+the clock at pick 6, logged our pick, confirmed roster tracking and next-pick
+arithmetic, then undid it and confirmed state restored. Works.
+
+**Open:** ten undeclared keepers. The 26 research entries were written
+2026-08-13, ~16 days before the draft — camp injury calls that old must be
+re-verified in the final 48 hours. `ffh prep` now flags them by age.

@@ -120,6 +120,9 @@ rounds earlier than where the player went last year (drafted 11th → forfeits t
 | `ffh board --pos RB --top 40` | ranked, tiered, risk-adjusted board |
 | `ffh draft order` | draft order, your slot, keeper-reserved picks |
 | `ffh draft keepers` | keeper surplus for every declared keeper |
+| `ffh prep` | one-shot refresh + what changed since last run |
+| `ffh draft forecast-keepers` | predict the keepers nobody has declared |
+| `ffh draft scenarios --runs 500` | drafts sampled over keeper uncertainty |
 | `ffh draft mock --runs 60` | what actually falls to your slot |
 | `ffh draft recommend` | live pick recommendation |
 | `ffh draft pick "Name" --team me` | log a pick |
@@ -129,6 +132,7 @@ rounds earlier than where the player went last year (drafted 11th → forfeits t
 | `ffh research run` | measure the model's constants from league history |
 | `ffh research show` | which constants are in force, measured vs prior |
 | `ffh research backtest` | replay past drafts under different strategies |
+| `ffh research league-book` | profile the other managers from their real drafts |
 | `ffh serve` | the UI |
 
 Add `--json` to anything an agent needs to parse.
@@ -158,6 +162,32 @@ of every number stays visible.
 best-player-available, VORP, positional-need and VONA, scored on what players
 actually did. Read the caveats it prints: the opponent model follows ADP, which
 structurally favours best-player-available.
+
+### Survival probability is fitted, not assumed
+
+The number the engine leans on hardest is "will he still be there at my next
+pick", and it was checked against five seasons of real drafts. It was badly
+wrong: worse than a constant guess, claiming ~1% survival for players who
+actually survived half the time. Two causes, both since fixed — keepers were
+treated as available when they are off the board from pick 1, and a marginal
+statistic was being used as a process parameter inside an argmin.
+
+The noise scale is now fitted directly against the observed survival curve, and
+reported probabilities are mapped through a fitted correction. Brier skill went
+from -0.04 to +0.24. A displayed 40% means 40%.
+
+One consequence worth knowing: highly-ranked players fall further in a keeper
+league than intuition suggests, because consensus ADP comes from redraft
+leagues while a dozen elite players are already off your board.
+
+### Predicting the keepers nobody has declared
+
+Undeclared keepers dominate everything else — a kept player is simply gone. A
+team keeps whoever gives them the most surplus, and both inputs are available:
+ESPN gives the rosters, and the league's own draft history gives the round each
+player cost. `ffh draft forecast-keepers` turns that into a probability per
+team, and `ffh draft scenarios` samples from it so availability at your picks
+integrates over the uncertainty instead of assuming one version of the world.
 
 ## Data sources
 

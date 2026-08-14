@@ -25,6 +25,10 @@ sources/       Sleeper public API — injuries, depth charts, trending adds
 scoring.py     statId -> points table from league settings + config overrides
 valuation.py   projections -> blended points -> VORP -> tiers  ("the Board")
 draft/         keeper math, VONA engine, Monte Carlo, live pick tracking
+               opponents.py    fitted model of how these 12 managers pick
+               keeper_predict.py  forecasts the undeclared keepers
+               scenarios.py    drafts sampled over keeper uncertainty
+prep.py        one-shot refresh + diff against the previous run
 weekly/        lineup optimizer, waivers, trades, briefing
 api.py + web/  local UI
 cli.py         `ffh ...` — the interface the agents drive
@@ -78,6 +82,20 @@ than where the player went last year.
 `ffh research run`. Constants live there, not in source, so the seasons and
 timestamp behind each number stay auditable. Code reads them through
 `calibration.load_calibration()` and falls back to the priors in that module.
+
+**Survival probability is fitted, not derived.** `calibration.noise_scale` is
+chosen so the simulation reproduces the observed survival curve, and reported
+probabilities pass through `calibrate_survival()`. Don't "simplify" either away:
+the measured ADP deviation is a marginal statistic, and using it raw inside an
+argmin made the engine worse than a constant guess.
+
+**Keepers are off the board from pick 1**, even though ESPN lists their pick in
+the round they cost. Any analysis over historical drafts must remove them
+upfront or top-of-board survival is badly overstated.
+
+**Filter before truncating** when picking from a candidate window. Late in a
+draft the top of the board by VORP is entirely kickers and defenses, so
+truncate-then-filter leaves nothing eligible and the fallback drafts them.
 
 **Backtest integrity:** in history/backtest.py, in-draft decisions must read the
 `expected` key and only the final score may read `points`. Mixing them leaks
