@@ -175,7 +175,17 @@ def simulate_availability(
     if gap <= 0 or not candidates:
         return {p.id: 1.0 for p in candidates}
 
-    rng = random.Random(seed)
+    from ..calibration import load_calibration
+    from .opponents import build_model
+
+    cal = load_calibration()
+    model = build_model()
+    if noise:
+        # Explicit override (tests, sensitivity analysis): express it as a
+        # scale on the measured curve at this pick.
+        base = max(cal.noise_at(state.current_pick), 0.5)
+        model.noise_scale = noise / base
+
     ranked = board.ranked()
     board_rank = {p.id: i + 1 for i, p in enumerate(ranked)}
 
@@ -183,31 +193,41 @@ def simulate_availability(
     if not pool:
         return {p.id: 1.0 for p in candidates}
 
-    if not noise:
-        noise = adp_noise(state.current_pick)
-
     survived: dict[int, int] = {p.id: 0 for p in candidates}
     candidate_ids = set(survived)
+    ordered_pool = sorted(pool, key=lambda p: (p.average_draft_position or 9999))
+    rounds_total = state.rounds
 
-    for _ in range(n_sims):
-        keys = {
-            p.id: _adp_key(p, board_rank) + rng.gauss(0, noise) for p in pool
-        }
-        order = sorted(pool, key=lambda p: keys[p.id])
+    for s in range(n_sims):
+        rng = random.Random((seed if seed is not None else 0) + s)
+        remaining = list(ordered_pool)
         gone: set[int] = set()
-        pos_taken: dict[str, int] = {}
-        for p in order:
-            if len(gone) >= gap:
+        counts: dict[int, dict[str, int]] = {}
+
+        for offset in range(gap):
+            overall = state.current_pick + offset
+            round_no = (overall - 1) // state.teams + 1
+            # We don't know which team owns each intervening pick in the
+            # abstract, so give each one its own roster context.
+            picker = counts.setdefault(offset, {})
+            choice = model.choose(
+                remaining, None, overall, round_no, rounds_total, picker,
+                board_rank, rng,
+            )
+            if choice is None:
                 break
-            if pos_taken.get(p.position, 0) >= POSITION_LIMITS.get(p.position, 5):
-                continue
-            gone.add(p.id)
-            pos_taken[p.position] = pos_taken.get(p.position, 0) + 1
+            gone.add(choice.id)
+            picker[choice.position] = picker.get(choice.position, 0) + 1
+            remaining = [p for p in remaining if p.id is not choice.id and p.id != choice.id]
+
         for cid in candidate_ids:
             if cid not in gone:
                 survived[cid] += 1
 
-    return {cid: n / n_sims for cid, n in survived.items()}
+    # Correct the raw simulation onto observed survival rates.
+    return {
+        cid: cal.calibrate_survival(n / n_sims) for cid, n in survived.items()
+    }
 
 
 # --- recommendation ---------------------------------------------------------

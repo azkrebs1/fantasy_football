@@ -69,7 +69,7 @@ roster:
 # ---------------------------------------------------------------------------
 draft:
   type: snake              # snake | auction
-  date: null               # TODO  ISO8601, e.g. 2026-08-24T19:00:00-05:00
+  date: 2026-08-29T19:00:00-04:00   # confirmed by the user 2026-08-14
   my_slot: 6               # read from ESPN's schedule (`ffh draft order`)
   rounds: 17
   auction_budget: 200      # auction only

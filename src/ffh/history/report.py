@@ -74,7 +74,71 @@ def run_research(
     )
     hit_map = dict(zip(hits["round"], hits["hit_rate"])) if not hits.empty else {}
 
-    path = write_calibration(cv, noise_payload, reach, replacement, hit_map, seasons)
+    # --- fit the opponent model against observed survival ----------------
+    # Survival probability drives every draft recommendation, so it is fitted
+    # directly against what actually happened rather than inherited from a
+    # proxy statistic. Write a first calibration so the fitters can read the
+    # noise curve, then refit and rewrite with the results.
+    write_calibration(
+        cv, noise_payload, reach, replacement, hit_map, seasons,
+        manager_profiles={}, opponent_tuning={}, survival_calibration=[],
+    )
+
+    profiles_out: dict = {}
+    tuning: dict = {}
+    survival_map: list = []
+    try:
+        from .opponent_eval import fit_profiles
+        from .survival_eval import evaluate_survival, fit_noise_scale
+        from ..calibration import load_calibration
+        from ..draft.opponents import OpponentModel
+
+        scale, scale_table = fit_noise_scale(
+            store, rules, seasons, candidates=(1.0, 2.0, 3.0, 3.5, 4.0, 5.0), n_sims=20
+        )
+        fitted = fit_profiles(store, rules, seasons)
+        profiles_out = {
+            str(tid): {
+                "name": p.name,
+                "first_round_by_pos": {
+                    k: round(v, 2) for k, v in p.first_round_by_pos.items()
+                },
+                "reach_bias": round(p.reach_bias, 2),
+                "picks": p.picks_observed,
+            }
+            for tid, p in fitted.items()
+        }
+        tuning = {"positional_weight": 6.0, "noise_scale": float(scale)}
+
+        if config.my_team_id is not None:
+            model = OpponentModel(
+                calibration=load_calibration(),
+                profiles=fitted,
+                use_profiles=True,
+                positional_weight=6.0,
+                noise_scale=scale,
+            )
+            res = evaluate_survival(
+                model, store, rules, seasons, config.my_team_id,
+                f"fitted (scale {scale})", n_sims=40,
+            )
+            tuning["brier"] = round(res.brier, 4)
+            tuning["brier_skill"] = round(res.skill, 4)
+            if not res.calibration.empty:
+                survival_map = [
+                    [float(r["predicted"]), float(r["actual"])]
+                    for _, r in res.calibration.iterrows()
+                ]
+    except Exception as exc:  # noqa: BLE001 - fitting is optional, never fatal
+        log.warning("opponent-model fitting skipped: %s", exc)
+        scale_table = pd.DataFrame()
+
+    path = write_calibration(
+        cv, noise_payload, reach, replacement, hit_map, seasons,
+        manager_profiles=profiles_out,
+        opponent_tuning=tuning,
+        survival_calibration=survival_map,
+    )
 
     # --- report ----------------------------------------------------------
     out: list[str] = []
@@ -180,6 +244,33 @@ def run_research(
                 f"| {r['position']} | {int(r['rank'])} | {r['replacement_points']:.0f} |"
             )
         out.append("")
+
+    out.append("## Opponent model, fitted against observed survival\n")
+    if tuning:
+        out.append(
+            "Survival probability is what every draft recommendation rests on, "
+            "so it is fitted directly against how often players actually "
+            "survived past drafts, not inherited from a proxy statistic.\n"
+        )
+        out.append(
+            f"- Fitted `noise_scale` = **{tuning.get('noise_scale')}**. The raw "
+            "measured ADP deviation is a marginal statistic; used directly "
+            "inside an argmin it concentrates removal far too tightly and the "
+            "engine claimed ~3% survival for players who really survived about "
+            "a third of the time.\n"
+            f"- Brier score {tuning.get('brier')}, skill "
+            f"**{tuning.get('brier_skill'):+}** against always predicting the "
+            "base rate.\n"
+            f"- Reported probabilities are then mapped through a fitted "
+            f"correction ({len(survival_map)} points), so a displayed 20% means "
+            "20%.\n"
+        )
+        if not scale_table.empty:
+            out.append("| noise scale | survival-curve RMSE |")
+            out.append("|---|---|")
+            for _, r in scale_table.iterrows():
+                out.append(f"| {r['noise_scale']:g} | {r['rmse']:.4f} |")
+            out.append("")
 
     out.append("## Caveats\n")
     out.append(

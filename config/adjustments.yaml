@@ -16,11 +16,14 @@
 #   adp_delta           shift expected draft position (negative = goes earlier)
 #   note / source / date / expires
 #
-# NOTE ON MAGNITUDE (measured 2026-08-13): league.yaml sets
-# model.projection_sources.research = 0.15, and valuation.py applies the
-# multiplier only to that slice. A 1.12 multiplier therefore moves the blended
-# projection by ~1.8%, not 12%. The multipliers below are honest statements of
-# belief; `tier_shift` and `risk` are the levers that actually move the board.
+# NOTE ON MAGNITUDE (updated 2026-08-14): a stated multiplier is shrunk toward
+# the unadjusted projection by `model.research_confidence` in league.yaml,
+# currently 0.6 — so a 1.12 multiplier moves the blended projection by ~7.2%.
+# Write multipliers as honest statements of belief and let the confidence knob
+# do the discounting; don't inflate them to compensate.
+# (Before 2026-08-14 this was buried as a 0.15 "projection source" weight and a
+# stated +12% landed as +1.8%. Entries written under that regime were sized as
+# honest beliefs too, so they carry over correctly.)
 
 version: 1
 

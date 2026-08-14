@@ -45,6 +45,13 @@ class Calibration:
     manager_reach: dict[str, float] = field(default_factory=dict)
     replacement_points: dict[str, float] = field(default_factory=dict)
     hit_rate_by_round: dict[int, float] = field(default_factory=dict)
+    # team_id -> {name, first_round_by_pos, reach_bias, picks}
+    manager_profiles: dict[str, dict] = field(default_factory=dict)
+    # Fitted weights for the opponent model, chosen by held-out evaluation.
+    opponent_tuning: dict = field(default_factory=dict)
+    # (predicted, observed) pairs mapping raw simulated survival onto the rate
+    # actually observed in past drafts.
+    survival_calibration: list[tuple[float, float]] = field(default_factory=list)
     seasons: list[int] = field(default_factory=list)
     fitted_at: str | None = None
     source: str = "prior"
@@ -83,6 +90,32 @@ class Calibration:
 
     def cv(self, position: str) -> float:
         return self.cv_by_position.get(position, PRIOR_CV.get(position, 0.3))
+
+    def calibrate_survival(self, p: float) -> float:
+        """Map a raw simulated survival probability onto the observed rate.
+
+        Even after fitting the noise scale, the simulation stays overconfident
+        at the extremes -- it says 3% for players who historically survive
+        about a third of the time. Since these probabilities are shown to the
+        user and drive every VONA number, they are corrected against what
+        actually happened rather than reported raw.
+
+        Piecewise-linear through the fitted (predicted, observed) pairs, with
+        the ends held flat. Identity when nothing has been fitted.
+        """
+        curve = self.survival_calibration
+        if not curve:
+            return max(0.0, min(1.0, p))
+        p = max(0.0, min(1.0, p))
+        if p <= curve[0][0]:
+            return curve[0][1]
+        if p >= curve[-1][0]:
+            return curve[-1][1]
+        for (x0, y0), (x1, y1) in zip(curve, curve[1:]):
+            if x0 <= p <= x1:
+                t = (p - x0) / (x1 - x0) if x1 != x0 else 0.0
+                return max(0.0, min(1.0, y0 + t * (y1 - y0)))
+        return p
 
     def describe(self) -> str:
         if not self.is_measured:
@@ -132,6 +165,16 @@ def load_calibration(path: str | Path | None = None) -> Calibration:
     cal.hit_rate_by_round = {
         int(k): float(v) for k, v in (raw.get("hit_rate_by_round") or {}).items()
     }
+    cal.manager_profiles = {
+        str(k): v for k, v in (raw.get("manager_profiles") or {}).items()
+        if isinstance(v, dict)
+    }
+    cal.opponent_tuning = raw.get("opponent_tuning") or {}
+    cal.survival_calibration = sorted(
+        (float(x), float(y))
+        for x, y in (raw.get("survival_calibration") or [])
+        if x is not None and y is not None
+    )
     cal.seasons = [int(s) for s in (raw.get("seasons") or [])]
     cal.fitted_at = raw.get("fitted_at")
     return cal
@@ -149,6 +192,9 @@ def write_calibration(
     replacement_points: dict[str, float],
     hit_rate_by_round: dict[int, float],
     seasons: list[int],
+    manager_profiles: dict | None = None,
+    opponent_tuning: dict | None = None,
+    survival_calibration: list | None = None,
     path: Path | None = None,
 ) -> Path:
     p = path or CALIBRATION_PATH
@@ -167,6 +213,9 @@ def write_calibration(
             k: round(float(v), 1) for k, v in replacement_points.items()
         },
         "hit_rate_by_round": {int(k): round(float(v), 3) for k, v in hit_rate_by_round.items()},
+        "manager_profiles": manager_profiles or {},
+        "opponent_tuning": opponent_tuning or {},
+        "survival_calibration": survival_calibration or [],
     }
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(yaml.safe_dump(payload, sort_keys=False), encoding="utf-8")
