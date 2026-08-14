@@ -5,6 +5,7 @@
 data/cache/
 data/*.sqlite
 data/draft_log.json
+data/prep_snapshot.json
 
 # Python
 __pycache__/
