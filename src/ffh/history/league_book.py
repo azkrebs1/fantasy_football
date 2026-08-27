@@ -155,8 +155,9 @@ def build_league_book(
         "- Per-manager rows rest on roughly 65 picks each. That is enough to see "
         "a strong habit and not enough to predict a single pick. Use them as "
         "tiebreakers.\n"
-        "- Only two keepers are declared so far. Until the rest arrive, the "
-        "board assumes players who will actually be kept are still available.\n"
+        f"- {len(reserved_by_team)} of {config.num_teams} keepers are declared "
+        "so far. Until the rest arrive, the board assumes players who will "
+        "actually be kept are still available.\n"
         "- Kickers and defenses are excluded throughout; their production lives "
         "in a separate dataset.\n"
     )
@@ -273,8 +274,8 @@ def _implications(
             f"- **{len(reserved)} keepers declared so far**, burning picks in "
             f"rounds {', '.join(str(r) for r in rounds)}. Those teams have no "
             f"pick in those rounds, which slightly accelerates the picks around "
-            f"them. Ten keepers are still unknown — the board is optimistic "
-            f"until they land."
+            f"them. {config.num_teams - len(reserved)} keepers are still "
+            f"unknown — the board is optimistic until they land."
         )
 
     # 4. Our slot's structural position.

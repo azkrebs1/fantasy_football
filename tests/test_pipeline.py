@@ -522,3 +522,219 @@ def test_trades_are_mutually_beneficial(board):
         assert t.my_gain >= cfg.get("weekly.trade_min_edge")
         assert t.their_gain > 0, "a trade the other side loses will never be accepted"
         assert t.give and t.receive
+
+
+# --- injury availability ----------------------------------------------------
+def test_preseason_is_read_from_espn_not_the_calendar():
+    """Which injury table is in force follows ESPN's own scoring period.
+
+    Deriving it from a date would need a hand-maintained "season starts" value
+    that goes stale every year; `latestScoringPeriod` is 0 all summer and
+    advances on its own once week 1 is played.
+    """
+    from ffh.valuation import is_preseason
+
+    assert is_preseason({"status": {"latestScoringPeriod": 0, "firstScoringPeriod": 1}})
+    assert not is_preseason({"status": {"latestScoringPeriod": 1, "firstScoringPeriod": 1}})
+    assert not is_preseason({"status": {"latestScoringPeriod": 9, "firstScoringPeriod": 1}})
+    # Unreachable ESPN must fall back to the STRICTER in-season table rather
+    # than silently inflating every injured player on the board.
+    assert not is_preseason(None)
+    assert not is_preseason({})
+
+
+def test_preseason_injury_tag_is_a_nudge_not_a_quarter_of_the_season():
+    """A designation carried in August must not cost a quarter of the season.
+
+    In season, "questionable" answers "will he play Sunday" and 0.75 is right.
+    Applied to a season total before week 1 it charges a player 25% of their
+    year for a precautionary Wednesday rest day -- which, measured on the real
+    2026 preseason board, moved players ~50 ranks and outweighed every scouting
+    adjustment combined.
+    """
+    from ffh.valuation import injury_availability
+
+    in_season = injury_availability("QUESTIONABLE", preseason=False)
+    preseason = injury_availability("QUESTIONABLE", preseason=True)
+    assert in_season == 0.75
+    assert preseason > 0.9, "a precautionary August tag is not a 25% season haircut"
+    assert preseason < 1.0, "but it is not nothing either"
+
+    # Ordering must survive in both regimes: healthy > questionable > doubtful.
+    for pre in (True, False):
+        healthy = injury_availability("ACTIVE", preseason=pre)
+        quest = injury_availability("QUESTIONABLE", preseason=pre)
+        doubt = injury_availability("DOUBTFUL", preseason=pre)
+        out = injury_availability("OUT", preseason=pre)
+        assert healthy > quest > doubt > out, f"ordering broken (preseason={pre})"
+
+    # An unknown designation must never silently zero a player out.
+    assert injury_availability("SOMETHING_NEW", preseason=True) == 1.0
+    assert injury_availability(None, preseason=True) == 1.0
+
+
+def test_preseason_out_still_beats_in_season_out():
+    """Ruled out in August means missing games, not the whole season.
+
+    The in-season table zeroes OUT because it is answering a single-week
+    question. Before week 1 that same zero makes an IR stash literally
+    unrankable, which is how a draft board ends up unable to price a player
+    everyone else in the league is happy to take in the last round.
+    """
+    from ffh.valuation import injury_availability
+
+    assert injury_availability("OUT", preseason=False) == 0.0
+    assert injury_availability("OUT", preseason=True) > 0.0
+    assert injury_availability("INJURY_RESERVE", preseason=True) > 0.0
+
+
+# --- the mock draft, and picks as tradeable assets ---------------------------
+def test_mock_fills_every_mandatory_starting_slot(board):
+    """K and D/ST are *starting* slots, so leaving one empty scores a literal
+    zero in the final lineup.
+
+    The mock used to draft a kicker in 17% of runs and a defense in 42%,
+    because the same ceiling bonus that valued bench upside also outbid them
+    in the only two rounds they were legal. Whether those slots got filled was
+    close to a coin flip worth ~100 points, which swamped every real effect --
+    it alone accounted for most of the run-to-run spread, and it made a
+    13th-round pick measure as more valuable than an 8th."""
+    from ffh.draft.simulate import mock_draft
+
+    cfg = make_config()
+    res = mock_draft(board, cfg, runs=40, seed=7)
+
+    for pos in ("K", "D/ST"):
+        per_run = res.final_positions[pos] / res.runs
+        assert per_run >= 0.99, (
+            f"{pos} is a mandatory starting slot but was drafted in only "
+            f"{per_run:.0%} of runs"
+        )
+
+
+def test_bench_ceiling_bonus_does_not_draft_backup_quarterbacks(board):
+    """The ceiling bonus is scaled by standard deviation, and a quarterback's
+    raw spread is the largest on the board (~100 points against ~50 for a
+    receiver). Ungated, that paid ~15 points for a second or third QB whose
+    marginal contribution to a one-QB starting lineup is exactly zero -- the
+    mock was rostering 2.7 quarterbacks a draft."""
+    from ffh.draft.simulate import mock_draft
+
+    cfg = make_config()
+    res = mock_draft(board, cfg, runs=40, seed=7)
+    per_run = res.final_positions["QB"] / res.runs
+    assert per_run <= 2.0, f"rostered {per_run:.2f} QBs in a one-QB league"
+
+
+def test_mock_honours_an_explicit_pick_list(board):
+    """Snake math off a draft slot is right only for a team that has traded
+    nothing, so the mock has to accept the picks we actually own."""
+    from ffh.draft.simulate import mock_draft
+
+    cfg = make_config()
+    picks = [3, 9, 40, 55, 61, 77, 90, 101, 120, 133]
+    res = mock_draft(board, cfg, runs=6, seed=3, own_picks=picks)
+
+    assert set(res.by_pick) <= set(picks), "drafted at a pick we do not own"
+    assert res.final_positions.total() == len(picks) * res.runs
+
+
+def test_pick_ownership_comes_from_espn_not_snake_math(board):
+    """ESPN's pre-seeded schedule carries the real owner of every pick,
+    already reflecting executed trades. Deriving our picks from a draft slot
+    instead means that the moment any pick changes hands, `relevant_gap()` and
+    `target_pick()` are measured against picks we do not own -- and every
+    survival probability in the engine is quietly wrong for the whole draft."""
+    from ffh.draft.live import build_state, draft_meta_from_espn
+
+    cfg = make_config()
+
+    class TradedPicks(FakeESPNClient):
+        def draft_detail(self, use_cache=False):
+            data = super().draft_detail(use_cache)
+            rows = {r["overallPickNumber"]: r for r in data["draftDetail"]["picks"]}
+            # Team 1 sends pick 20 to team 2 and gets pick 15 back.
+            rows[20]["teamId"], rows[15]["teamId"] = 2, 1
+            return data
+
+        def league(self, views, use_cache=True):
+            data = super().league(views, use_cache)
+            if "mDraftDetail" in views:
+                data.update(self.draft_detail())
+            return data
+
+    meta = draft_meta_from_espn(TradedPicks(cfg))
+    assert meta is not None
+    owned = meta.picks_for(1)
+    assert 15 in owned and 20 not in owned, "trade must move the pick"
+    assert meta.slot_of(1) == 1, "the draft slot itself is unchanged"
+
+    state = build_state(board, cfg, TradedPicks(cfg))
+    assert state.own_picks and 15 in state.own_picks
+    assert 20 not in state.my_pick_numbers()
+
+
+def test_an_early_pick_is_worth_more_than_a_late_one(board):
+    """The value of a pick must fall as it gets later.
+
+    This is the invariant that caught three separate bugs at once: unfilled
+    mandatory K/D-ST slots, an unbounded ceiling bonus, and truncating the
+    candidate window before filtering it. Together they made dropping a
+    13th-rounder measure as *more* costly than dropping an 8th -- and inflated
+    the run-to-run spread enough to hide a 20-point effect behind noise.
+
+    Deliberately compares picks that are rounds apart rather than adjacent
+    ones: adjacent picks genuinely differ by less than this many runs can
+    resolve, and a flaky invariant is worse than none.
+    """
+    from ffh.draft.simulate import mock_draft
+
+    cfg = make_config()
+    base = [3, 18, 23, 38, 43, 58, 63, 78, 83, 98, 103, 118, 123, 138, 143, 158, 163]
+
+    def value_without(drop):
+        picks = [p for p in base if p != drop] if drop else base
+        res = mock_draft(board, cfg, runs=100, seed=11, own_picks=picks)
+        return sum(res.roster_vorp) / len(res.roster_vorp)
+
+    full = value_without(None)
+    early = full - value_without(18)     # round 2
+    late = full - value_without(143)     # round 15
+
+    assert early > late + 10, (
+        f"a round-2 pick ({early:.1f}) must clearly beat a round-15 pick "
+        f"({late:.1f})"
+    )
+    assert late >= -5, f"dropping a late pick should not *help* ({late:.1f})"
+
+
+def test_a_better_projection_never_lowers_board_value():
+    """Improving a player's projection must never reduce his VORP.
+
+    `_risk_sign` used to be `1.0 if vorp > 0 else 0.25` -- a step at exactly
+    replacement level, so the volatility penalty quadrupled the instant a
+    player crossed it. That discontinuity is worth ~14 points for a typical
+    back, which is larger than most research adjustments, and it ran the model
+    backwards on either side of the line: a 1.7-point upgrade to Jordan Mason
+    dropped his board VORP by 10, and a 6% downgrade to Terry McLaurin raised
+    his by 5. Most of the board sits within a few points of replacement, so
+    this was reversing the sign of real research at scale.
+    """
+    from ffh.valuation import _risk_sign
+
+    aversion, stdev = 0.3, 60.0
+
+    def board_vorp(base):
+        return base - aversion * stdev * _risk_sign(base)
+
+    xs = [x / 2.0 for x in range(-200, 201)]  # -100 to +100 over replacement
+    values = [board_vorp(x) for x in xs]
+    for (x0, v0), (x1, v1) in zip(zip(xs, values), zip(xs[1:], values[1:])):
+        assert v1 >= v0 - 1e-9, (
+            f"VORP fell from {v0:.2f} to {v1:.2f} as points over replacement "
+            f"rose from {x0} to {x1}"
+        )
+
+    assert _risk_sign(-500) == pytest.approx(0.25, abs=0.01), "floor preserved"
+    assert _risk_sign(500) == pytest.approx(1.0, abs=0.01), "ceiling preserved"
+

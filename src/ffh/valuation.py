@@ -21,6 +21,7 @@ import yaml
 
 from .config import CONFIG_DIR, Config, load_config
 from .espn.client import ESPNClient
+from .espn.constants import INJURY_AVAILABILITY, PRESEASON_INJURY_AVAILABILITY
 from .models import Player, RosterSettings, parse_player, parse_roster_settings
 from .scoring import ScoringRules, build_scoring
 
@@ -110,6 +111,30 @@ def _as_date(value: object) -> dt.date | None:
         except ValueError:
             return None
     return None
+
+
+# --- injury availability ----------------------------------------------------
+def is_preseason(settings_payload: dict | None) -> bool:
+    """True when the league's first scoring period hasn't been played yet.
+
+    Read from ESPN rather than a date we'd have to maintain: `latestScoringPeriod`
+    is 0 all summer and becomes >= `firstScoringPeriod` once week 1 scores. If
+    ESPN is unreachable we assume in-season, because that's the conservative
+    reading -- it keeps the stricter haircut rather than silently inflating
+    injured players.
+    """
+    status = (settings_payload or {}).get("status") or {}
+    latest = status.get("latestScoringPeriod")
+    first = status.get("firstScoringPeriod")
+    if latest is None or first is None:
+        return False
+    return int(latest) < int(first)
+
+
+def injury_availability(status: str | None, preseason: bool) -> float:
+    """Season-long availability multiplier for an injury designation."""
+    table = PRESEASON_INJURY_AVAILABILITY if preseason else INJURY_AVAILABILITY
+    return table.get((status or "ACTIVE").upper(), 1.0)
 
 
 # --- adjustments ------------------------------------------------------------
@@ -287,6 +312,15 @@ def build_board(
 
     risk_aversion = float(cfg.get("model.risk_aversion", 0.3))
 
+    # `auto` (the default) asks ESPN; true/false force it for what-ifs.
+    knob = cfg.get("data.preseason_injury_weights", "auto")
+    if isinstance(knob, bool):
+        preseason = knob
+    else:
+        preseason = is_preseason(settings_payload)
+    if preseason:
+        log.info("preseason injury weights in force (week 1 not yet played)")
+
     for p in players:
         p.projected_points = _score_season(p, rules, cfg.season, projected=True)
         p.prior_points = _score_season(p, rules, cfg.season - 1, projected=False)
@@ -310,8 +344,12 @@ def build_board(
             if adj.adp_delta and p.average_draft_position:
                 p.average_draft_position += adj.adp_delta
 
-        # Injury designations are a straight availability haircut.
-        blended *= p.availability if p.availability > 0 else 0.05
+        # Injury designations are a straight availability haircut, read from
+        # whichever table matches where we are in the season (see
+        # `is_preseason`). Never let it reach exactly zero -- a player valued at
+        # 0 is unrankable, and even a ruled-out player is worth a late stash.
+        avail = injury_availability(p.injury_status, preseason)
+        blended *= avail if avail > 0 else 0.05
         p.blended_points = round(blended, 2)
 
         cv = cv_for(p.position)
@@ -342,10 +380,34 @@ def build_board(
     )
 
 
+#: Points over replacement across which the risk penalty ramps in. Roughly
+#: half a tier -- wide enough that the transition is gradual, narrow enough
+#: that a clear starter still pays the full penalty.
+RISK_RAMP = 25.0
+
+
 def _risk_sign(vorp: float) -> float:
-    """Volatility hurts a starter you're relying on; it barely matters for a
-    replacement-level player, who has little to lose."""
-    return 1.0 if vorp > 0 else 0.25
+    """How much volatility counts against a player, from 0.25 to 1.0.
+
+    Volatility hurts a starter you're relying on and barely matters for a
+    replacement-level player, who has little to lose. That much is right, but
+    it must not be a step.
+
+    Written as `1.0 if vorp > 0 else 0.25` this was a cliff at exactly
+    replacement level: the penalty quadrupled the instant a player crossed it,
+    a discontinuity of `risk_aversion * stdev * 0.75` -- about 14 points for a
+    typical back. Either side of that line the model ran backwards. Upgrading
+    Jordan Mason's projection by 1.7 points pushed him from -2.8 to +1.2 over
+    replacement and his board VORP *fell* by 10, from -7.5 to -17.8; marking
+    Terry McLaurin down 6% *raised* his by 5. Since a large share of the board
+    sits within a few points of replacement, and that share is almost the whole
+    board after round 5, the cliff was reversing the sign of real research.
+
+    A logistic ramp keeps the intent and restores the invariant that matters:
+    a better projection can never produce a worse board value. Guarded by
+    `test_a_better_projection_never_lowers_board_value`.
+    """
+    return 0.25 + 0.75 / (1.0 + math.exp(-vorp / RISK_RAMP))
 
 
 def _score_season(p: Player, rules: ScoringRules, season: int, projected: bool) -> float:

@@ -40,6 +40,7 @@ class DraftState:
     picks: list[DraftPick] = field(default_factory=list)
     my_roster: list[Player] = field(default_factory=list)
     taken_ids: set[int] = field(default_factory=set)
+    own_picks: list[int] | None = None
 
     @property
     def current_pick(self) -> int:
@@ -50,6 +51,16 @@ class DraftState:
         return (self.current_pick - 1) // self.teams + 1
 
     def my_pick_numbers(self) -> list[int]:
+        """The overall picks we own, in order.
+
+        Every "will he last?" question in this file is measured against these
+        numbers, so a wrong answer here is not a small error -- it silently
+        misprices the whole board. `own_picks` is ESPN's per-pick ownership,
+        which reflects trades; the snake fallback is right only for a team
+        that has traded nothing.
+        """
+        if self.own_picks:
+            return sorted(self.own_picks)
         return [
             pick_number(r, self.my_slot, self.teams, self.snake)
             for r in range(1, self.rounds + 1)

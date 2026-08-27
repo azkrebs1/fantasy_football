@@ -23,7 +23,7 @@ from ..config import PROJECT_ROOT, Config, load_config
 from ..espn.client import ESPNClient, ESPNError
 from ..valuation import Board
 from .engine import DraftPick, DraftState
-from .keepers import evaluate_keepers, kept_player_ids
+from .keepers import evaluate_keepers, kept_player_ids, pick_number
 
 log = logging.getLogger(__name__)
 
@@ -98,9 +98,24 @@ class DraftMeta:
     completed: bool = False
     # (team id, round, overall pick) that ESPN has reserved for a keeper.
     reserved_keepers: list[tuple[int, int, int]] = field(default_factory=list)
+    pick_owner: dict[int, int] = field(default_factory=dict)
 
     def slot_of(self, team_id: int | None) -> int | None:
         return self.slots.get(int(team_id)) if team_id is not None else None
+
+    def picks_for(self, team_id: int | None) -> list[int]:
+        """Every overall pick a team owns, per ESPN's own schedule.
+
+        This is the only trade-aware source of pick ownership we have. Snake
+        math from a draft slot is right only for a team that has traded
+        nothing -- and in this league ESPN already shows picks that have
+        changed hands. Returns [] when the schedule is unreadable, so callers
+        can fall back to slot math.
+        """
+        if team_id is None:
+            return []
+        tid = int(team_id)
+        return sorted(o for o, owner in self.pick_owner.items() if owner == tid)
 
 
 def draft_meta_from_espn(client: ESPNClient) -> DraftMeta | None:
@@ -149,6 +164,29 @@ def draft_meta_from_espn(client: ESPNClient) -> DraftMeta | None:
     ]
     reserved.sort(key=lambda x: x[2])
 
+    pick_owner: dict[int, int] = {}
+    for r in rows:
+        overall = int(r.get("overallPickNumber") or 0)
+        if overall > 0 and r.get("teamId"):
+            pick_owner[overall] = int(r["teamId"])
+
+    # Every row that disagrees with snake math is a pick that changed hands.
+    # Worth saying out loud: it is the difference between knowing when we're
+    # on the clock and guessing.
+    if slots and teams:
+        traded = [
+            o
+            for o, owner in sorted(pick_owner.items())
+            if slots.get(owner) is not None
+            and pick_number(_round_of(o, teams), slots[owner], teams, snake) != o
+        ]
+        if traded:
+            log.info(
+                "%d picks have changed hands per ESPN's schedule: %s",
+                len(traded),
+                ", ".join(str(o) for o in traded[:12]),
+            )
+
     return DraftMeta(
         teams=teams,
         rounds=rounds,
@@ -157,7 +195,12 @@ def draft_meta_from_espn(client: ESPNClient) -> DraftMeta | None:
         in_progress=bool(detail.get("inProgress")),
         completed=bool(detail.get("drafted")),
         reserved_keepers=reserved,
+        pick_owner=pick_owner,
     )
+
+
+def _round_of(overall: int, teams: int) -> int:
+    return (overall - 1) // teams + 1
 
 
 def picks_from_espn(client: ESPNClient) -> tuple[list[DraftPick], dict[int, int], bool]:
@@ -205,11 +248,13 @@ def build_state(
 
     espn_picks: list[DraftPick] = []
     slots: dict[int, int] = {}
+    espn_meta: DraftMeta | None = None
     if source in ("auto", "espn") and client is not None:
         try:
             espn_picks, slots, _ = picks_from_espn(client)
             meta = draft_meta_from_espn(client)
             if meta:
+                espn_meta = meta
                 # ESPN's own schedule beats anything hand-entered in config --
                 # league size, round count and slot order all come from there.
                 teams = meta.teams or teams
@@ -229,6 +274,14 @@ def build_state(
     state = DraftState(
         teams=teams, rounds=rounds, my_slot=my_slot, snake=snake, picks=picks
     )
+
+    # Which picks are *ours* comes from ESPN's schedule, not from snake math off
+    # a slot: a traded pick makes slot math silently wrong, and every survival
+    # probability in the engine is measured against `target_pick()`.
+    if espn_meta is not None:
+        owned = espn_meta.picks_for(my_team_id)
+        if owned:
+            state.own_picks = owned
 
     # Keepers are off the board before pick 1.
     if cfg.get("keepers.enabled", True):

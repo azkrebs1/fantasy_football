@@ -129,6 +129,35 @@ INJURY_AVAILABILITY: dict[str, float] = {
     "PROBABLE": 0.95,
 }
 
+# The table above answers "will he play THIS WEEK", which is the right question
+# in season and the wrong one before the season starts. A designation carried in
+# late August is mostly load management and precaution: applied as a season-long
+# multiplier it charges a player 25% of their entire year for a Wednesday rest
+# day. Measured on the 2026-08-26 board that single effect was worth ~50 ranks
+# to Josh Jacobs and Jeremiyah Love and doubled Ja'Marr Chase's VORP -- a larger
+# distortion than every scouting adjustment in adjustments.yaml combined, and it
+# double-counts the injuries the scouts have already priced into their
+# multipliers.
+#
+# So before week 1 the designation is treated as a nudge, not a verdict, and the
+# real pricing is left to research. OUT/IR/PUP keep real weight because a player
+# who is already ruled out in August is genuinely missing time, but not the whole
+# season -- an IR stash still has trade and stretch-run value.
+#
+# Which table is in force is decided by ESPN's own `latestScoringPeriod`, not by
+# a date we maintain: see `is_preseason()` in valuation.py.
+PRESEASON_INJURY_AVAILABILITY: dict[str, float] = {
+    "ACTIVE": 1.0,
+    "NORMAL": 1.0,
+    "QUESTIONABLE": 0.97,
+    "DOUBTFUL": 0.85,
+    "OUT": 0.55,
+    "INJURY_RESERVE": 0.35,
+    "SUSPENSION": 0.55,
+    "DAY_TO_DAY": 0.98,
+    "PROBABLE": 1.0,
+}
+
 # --- stat ids ---------------------------------------------------------------
 # Best-effort display names. See module docstring: not used for scoring math.
 STAT_NAMES: dict[int, str] = {
