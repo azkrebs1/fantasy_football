@@ -10,8 +10,11 @@ Python 3.12+, managed with `uv`. Run everything through `uv run`:
 ```bash
 uv run ffh doctor          # config + credentials + ESPN connectivity check
 uv run ffh demo            # full engine on synthetic data, no league needed
-uv run pytest tests/ -q    # 26 tests, all offline
+uv run pytest tests/ -q    # 41 tests, all offline
 uv run ffh research run    # re-measure constants from league history
+uv run ffh research preseason   # sleepers with a real role + handcuff map
+uv run ffh draft plan --build   # precompute the draft-day plan
+uv run ffh draft plan --at 19   # ...then read it on the clock
 uv run ffh serve           # UI at http://127.0.0.1:8765
 ```
 
@@ -22,12 +25,15 @@ espn/          read-only ESPN v3 API + disk cache
 history/       nflverse + league history + ADP; the studies and the backtest
 calibration.py measured constants, with priors as fallback
 sources/       Sleeper public API — injuries, depth charts, trending adds
+               preseason.py    ESPN preseason box scores + nflverse depth charts
 scoring.py     statId -> points table from league settings + config overrides
 valuation.py   projections -> blended points -> VORP -> tiers  ("the Board")
 draft/         keeper math, VONA engine, Monte Carlo, live pick tracking
                opponents.py    fitted model of how these 12 managers pick
                keeper_predict.py  forecasts the undeclared keepers
                scenarios.py    drafts sampled over keeper uncertainty
+               trade_picks.py  prices a pick trade, two ways, paired seeds
+               plan.py         precomputed draft-day plan; O(1) lookup live
 prep.py        one-shot refresh + diff against the previous run
 weekly/        lineup optimizer, waivers, trades, briefing
 api.py + web/  local UI
@@ -88,6 +94,89 @@ chosen so the simulation reproduces the observed survival curve, and reported
 probabilities pass through `calibrate_survival()`. Don't "simplify" either away:
 the measured ADP deviation is a marginal statistic, and using it raw inside an
 argmin made the engine worse than a constant guess.
+
+**An injury designation means different things in July and in October.** ESPN
+and Sleeper publish a game-day question ("will he play Sunday"), and
+`INJURY_AVAILABILITY` prices it as such. Applied to a *season* total before week
+1, a routine "questionable" charges a player 25% of their year for a
+precautionary rest day -- on the 2026 preseason board that was worth ~50 ranks
+to a mid-round RB and outweighed every entry in `adjustments.yaml` combined,
+while double-counting injuries the scouts had already priced. So
+`PRESEASON_INJURY_AVAILABILITY` is used until week 1 is played, and the real
+pricing is left to research. Which table is in force comes from ESPN's own
+`latestScoringPeriod` via `valuation.is_preseason()`, never a date in source --
+and if ESPN is unreachable it falls back to the stricter in-season table.
+
+**Which picks are *ours* comes from ESPN, never from snake math.** Every
+"will he last?" question in the draft engine is measured against
+`state.my_pick_numbers()`, so if that list is wrong the whole board is
+mispriced silently. Deriving it from `draft.my_slot` is correct only for a team
+that has traded nothing — and this league trades picks constantly (12 picks had
+already moved before the 2026 draft, four of them ours). `DraftMeta.pick_owner`
+reads the owner off every row of ESPN's schedule and `DraftState.own_picks`
+carries it; the snake fallback exists only for when ESPN is unreachable. Pass
+`own_picks=` to `mock_draft` and `build_plan` for the same reason.
+
+**A pick's value must fall as the pick gets later.** That invariant
+(`test_an_early_pick_is_worth_more_than_a_late_one`) caught three bugs in the
+mock at once, all of which had been quietly corrupting every simulation:
+K and D/ST are *mandatory starting slots* but were drafted in only 17%/42% of
+runs, leaving a literal zero in the lineup and adding ~100 points of pure noise;
+the bench ceiling bonus `0.15 * stdev` was ungated, and since a QB's raw spread
+is the largest on the board it bought 2.7 quarterbacks a draft in a one-QB
+league; and the candidate window was truncated before it was filtered — the
+exact trap already documented for the opponent model, never fixed on our own
+side. Fixing them cut the standard error 5x. If the curve ever inverts again,
+one of those three has regressed.
+
+**Score rosters over replacement, not raw, when comparing two of them.** The
+mock optimizes VORP-space lineup points but `roster_points` reports raw. Raw
+totals are dominated by the ~110-point spread between quarterbacks, which every
+team pays regardless and no draft decision controls, so raw comparisons are
+noisy and can disagree in sign with the objective actually being optimized. Use
+`roster_vorp` for trade and strategy deltas; report raw alongside it, not
+instead of it.
+
+**Precompute the depth, look it up live.** `ffh draft recommend` runs in ~2s,
+which is fine on the clock, but it cannot afford thousands of worlds. `ffh draft
+plan --build` does that once and persists per-pick `p_available` and
+`mean_gain`; `--at <pick>` filters it by who is actually gone and ranks the rest
+in ~0.02ms. Storing whole simulated drafts instead would be useless — after ten
+real picks no simulated world matches, so sequence-matching degenerates to an
+empty set. Store marginals, condition at read time.
+
+**Preseason usage is a role signal, never a projection input.** Nothing in
+`sources/preseason.py` or `history/preseason_study.py` touches `blended_points`,
+and it must stay that way: starters take ten snaps against second-string
+defenses, so preseason *production* says nothing about a starter's season. What
+it does say -- uniquely, because there is no other public evidence until week 1
+-- is what a *backup's* role will be, which is the population the board prices
+worst and the one that matters when a starter goes down in October. Findings go
+into `config/adjustments.yaml` with a source like any other scouting note.
+
+**Rank preseason sleepers on the depth chart, not on volume.** Teams hand the
+ball off in the fourth quarter of August games, so raw carries measure garbage
+time: scoring on opportunities alone put a team's *fifth* back at the top of the
+list at 18 opportunities a game. A depth-chart slot (`MAX_DEPTH_RANK`) is a hard
+filter, and volume is scored against that position's own median so receivers are
+not crowded out by backs.
+
+**ESPN's public site API 403s any custom User-Agent.** Both a bare tool string
+and a browser string fail; httpx's own default passes. It is bot detection
+keying on a browser UA arriving without the rest of a browser's fingerprint. Do
+not "fix" `sources/preseason.py` by adding a User-Agent. Related: only cache
+responses that returned 200 -- an error body is still bytes, and caching one
+poisons the cache for the whole TTL while looking like a successful fetch, which
+is how this first reported "no preseason data" instead of "ESPN said 403".
+
+**A better projection must never produce a worse board value.** `_risk_sign`
+was `1.0 if vorp > 0 else 0.25` -- a step at exactly replacement level that
+quadrupled the volatility charge the instant a player crossed it, a ~14-point
+discontinuity. Either side of it the model ran backwards: upgrading a
+near-replacement player *lowered* his VORP and marking one down *raised* it, so
+the cliff was reversing the sign of real research across most of the board. It
+is a logistic ramp now (`RISK_RAMP`), guarded by
+`test_a_better_projection_never_lowers_board_value`.
 
 **Keepers are off the board from pick 1**, even though ESPN lists their pick in
 the round they cost. Any analysis over historical drafts must remove them

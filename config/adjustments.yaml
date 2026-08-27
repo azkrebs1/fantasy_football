@@ -29,344 +29,1249 @@ version: 1
 
 players:
 
-  # ---------------------------------------------------------------- upgrades
+  # ---------------------------------------------------------- upgrades
+
+  - name: "MarShawn Lloyd"
+    points_multiplier: 1.15
+    risk: high
+    tier_shift: -1
+    note: >-
+      Gutekunst said on 8/26 that Green Bay has "obviously been preparing" for
+      a Josh Jacobs suspension and is confident they can sustain it. That is
+      the team saying out loud what the market has only guessed at. Explicitly
+      a lottery ticket -- if Jacobs is cleared this is worth nothing, which is
+      why the risk is high rather than the multiplier larger.
+    source: "Packers GM Gutekunst presser 8/26/26; NBC Sports 8/26/26"
+    date: 2026-08-27
+    expires: 2026-09-13
+
+  - name: "Jadarian Price"
+    points_multiplier: 1.13
+    risk: high
+    tier_shift: -1
+    note: >-
+      New entry, and the biggest lead-role change in this group. Seattle's
+      2025 committee lead, Zach Charbonnet, tore his ACL in the divisional
+      round, had surgery in Feb, and opened camp on the PUP list; the Seahawks
+      have said a Week 1 return "looks unlikely," and if he is still on PUP
+      after final cuts he must miss a minimum of 4 games by rule. Charbonnet
+      is not in ESPN's player pool at all (checked top 500), so no adjustment
+      on him is possible -- this entry is the only lever on that backfield.
+      Price, the No. 32 overall pick, missed 5 practices and the preseason
+      opener (Aug 7-17) with lower-body soreness described as "a minor
+      issue... a matter of days" by Mike Macdonald, then returned to full,
+      padded practice with the starting offense on Aug 18 and is "trending
+      toward playing in the regular season" as the presumptive lead back. The
+      Seahawks' unofficial depth chart oddly still lists George Holani ahead
+      of him, which reporting treats as a formality that flips once games
+      count. Bounded below a bigger move because he is a rookie with a real
+      recent injury history of his own and Charbonnet could still cut into his
+      snaps later in the year if he returns healthy.
+    source: "Seahawks.com PUP placement 2026-07-22; Yahoo Sports Charbonnet ACL/PUP recovery report 2026-08 (Week 1 unlikely); Field Gulls and NBC Sports Price injury-return coverage 2026-08-12 through 2026-08-18; SI/OnSI Seahawks depth-chart-debate piece, Aug 2026"
+    date: 2026-08-26
+
+  - name: "DJ Moore"
+    points_multiplier: 1.12
+    risk: medium
+    tier_shift: -1
+    note: >-
+      REAFFIRMED, no change from 2026-08-13. Continued positive camp reports:
+      "come as advertised," running the full route tree, multiple deep-ball
+      connections with Allen. He was looked at by trainers during the 8/16
+      preseason game vs. Carolina but returned to practice -- not treated as a
+      real injury concern by beat coverage. His 2025 Chicago target share
+      (15.6%) is exactly the kind of stale number the projection is still
+      running off of; nothing here changes that read.
+    source: "Yardbarker, BuffaloWDown and Bills beat camp reports, Aug 2026"
+    date: 2026-08-26
+
+  - name: "Garrett Wilson"
+    points_multiplier: 1.12
+    risk: medium
+    tier_shift: -1
+    note: >-
+      REAFFIRMED, no change from 2026-08-13. The one camp absence since (held
+      out 8/17) was illness (showed up sick, vomiting), not a recurrence of
+      the knee issue -- Jets WR coach Shawn Jefferson: "he's back to himself."
+      He also made a highlight TD in the 8/? joint practice with Tampa Bay. No
+      reason to move off the healthy-WR1-at-an-injured-player's-price thesis.
+    source: "NY Sports Day, Yahoo Sports and Jets.com camp reports, Aug 2026"
+    date: 2026-08-26
+
+  - name: "Jordan Mason"
+    points_multiplier: 1.12
+    risk: medium
+    tier_shift: -1
+    note: >-
+      Eisenberg has him "running away with the starting job in Minnesota" and
+      worth round 7 or earlier; our board has him at ADP 139 with negative
+      VORP, which prices him as a handcuff rather than a starter. This is a
+      job-winner note, not camp buzz, and the ADP has not caught up.
+    source: "CBS Eisenberg mid-August risers/fallers, 8/17/26"
+    date: 2026-08-27
+    expires: 2026-09-20
+
+  - name: "Ladd McConkey"
+    points_multiplier: 1.12
+    risk: medium
+    tier_shift: -1
+    note: >-
+      REAFFIRMED, no change from 2026-08-13. Confirmed healthy ("I got healthy
+      this summer, we're rolling") and full-go for camp as promised. McConkey
+      himself is enthusiastic about McDaniel's quick-throw scheme for Herbert,
+      and he and Quentin Johnston remain the two established receivers in the
+      room. Nothing new enough to move the number further; the original thesis
+      (new OC, Keenan Allen gone, primary target) stands unchallenged.
+    source: "AJC and Chargers.com camp coverage, mid-to-late Aug 2026"
+    date: 2026-08-26
+
+  - name: "Denzel Boston"
+    points_multiplier: 1.1
+    risk: high
+    note: >-
+      Second-round rookie who has been named the Browns' starting outside
+      ('X') receiver by OC Todd Monken -- an explicit coaching decision, not
+      just a camp-buzz read. He has produced highlight plays connecting with
+      both Dillon Gabriel/Watson and Shedeur Sanders throughout camp, and one
+      outlet frames him as making "the case for WR1" over fellow rookie KC
+      Concepcion. A named starting role for a Day 2 rookie is a stronger
+      signal than the "flashing in camp" tier most of this list sits in, so
+      this sits at the top of the multiplier range with the risk band still
+      wide for an unproven rookie.
+    source: "msn.com/247sports.com Browns camp report naming Boston starting X; clevelandbrowns.com WR corps preview, Aug 2026"
+    date: 2026-08-26
+
+  - name: "George Kittle"
+    points_multiplier: 1.1
+    risk: medium
+    tier_shift: -1
+    note: >-
+      Activated off PUP on 8/25 and described as ahead of schedule with a
+      legitimate Week 1 chance, having been a January Achilles case the board
+      still prices for a lost season (ADP 92.5, VORP -6). Ricky Pearsall is
+      out for the year after PCL surgery, which concentrates targets rather
+      than splitting them. Two independent trackers now call him a top-5 TE
+      with rising ADP. Countervailing: the Australia season opener means long
+      travel and the 49ers may still hold him out, so the risk band stays
+      wide.
+    source: "Yahoo camp injury tracker 8/25/26; ESPN camp notes 8/5/26"
+    date: 2026-08-27
+    expires: 2026-09-13
+
+  - name: "Daniel Jones"
+    points_multiplier: 1.08
+    risk: high
+    note: >-
+      New entry. Jones tore his Achilles in Week 14, 2025 (ended his season)
+      but is "feeling good," was a full participant to open camp, and is
+      described as "the Colts' unquestioned QB1" -- tracked at 14-for -14 in
+      one team session vs. Atlanta's defense. He is expected to sit out
+      preseason games but be full-go for Week 1. This pairs directly with the
+      Tyler Warren thesis above (Jones' most-targeted camp receiver) and with
+      a receiver room (Pittman traded, Pierce on PUP) that funnels more of the
+      passing offense through him and Warren. Board has him at ADP ~158 (tier
+      5) -- essentially free in a 1-QB league, and "unquestioned starter
+      recovering well from a major injury" is more than the current price
+      reflects. Risk kept high because Achilles recoveries can carry a
+      lingering mobility/rust tax even when a team calls a player "full-go,"
+      and Jones' 2025 production is a partial season.
+    source: "NFL.com and Colts.com camp reports, Aug 2026"
+    date: 2026-08-26
+    expires: 2026-09-15
+
+  - name: "KC Concepcion"
+    points_multiplier: 1.08
+    risk: high
+    note: >-
+      First-round rookie (No. 24 overall) who has been one of the most
+      talked-about players in Browns camp -- "killing it," per Yahoo Sports,
+      "there's no sign of him stopping." In the Browns' first preseason game
+      he scored the team's only touchdown on a jet sweep and added a long punt
+      return, and fans voted him the camp's most impressive rookie (72%) over
+      a first-round tackle and a corner. Rookie WR on a run-first,
+      unsettled-QB offense, so the risk band stays wide even though the role
+      signal is strong.
+    source: "sports.yahoo.com Browns rookie WR piece; si.com Browns camp coverage, Aug 2026"
+    date: 2026-08-26
+
+  - name: "Keenan Allen"
+    points_multiplier: 1.08
+    risk: medium
+    note: >-
+      Signed a 1-year, up-to-$8.32M deal in Indianapolis to play the Michael
+      Pittman-Jr.-vacated possession role, reuniting with HC Shane Steichen
+      from their Chargers years. Currently the board's biggest reason to
+      believe him: both receivers ahead of him on the unofficial depth chart
+      are compromised heading into the final week of preseason -- Alec Pierce
+      is on PUP recovering from March ankle surgery (0% availability per the
+      injury feed) and Josh Downs is Questionable, missed Tuesday 8/25
+      practice with an undisclosed issue on top of an earlier groin injury
+      (75% availability). A veteran possession receiver is well-positioned to
+      absorb early-season targets while both are banged up. Matches the market
+      -- he's a top-20 trending add (9,184 in the last 24h).
+    source: "fantasypros.com Colts signing writeup; sports.yahoo.com Colts fit piece; injury feed (Sleeper) 2026-08-26"
+    date: 2026-08-26
+
+  - name: "Malik Nabers"
+    points_multiplier: 1.08
+    risk: medium
+    tier_shift: -1
+    note: >-
+      Strengthens the 8/26 target read with a harder fact. As of 8/25 he is
+      practicing without restrictions and on track for Week 1; the worst case
+      described is missing one or two games. FantasyPros calls him "a WR1
+      option you can net at a WR2 price". Our board still carries VORP -7.7 at
+      ADP 33.8 because it is anchored on four pre-injury games, so the gap
+      between our number and the market is the opportunity. Five ESPN analysts
+      list him a bust, all citing the knee -- which is the thing that just
+      cleared, and is why the risk band stays medium rather than low.
+    source: "Yahoo camp injury tracker 8/25/26; FantasyPros injuries to monitor 8/13/26"
+    date: 2026-08-27
+    expires: 2026-09-13
+
+  - name: "Rashid Shaheed"
+    points_multiplier: 1.08
+    risk: medium
+    note: >-
+      Re-signed to a multi-year deal in March 2026 and the Seahawks have
+      pointed to getting him more involved as a receiver (not just a returner)
+      as a 2026 emphasis, with early camp returns with Sam Darnold described
+      as positive. The fresh catalyst: WR Jake Bobo suffered a serious knee
+      injury at the 8/21 joint practice with Tennessee and was placed on
+      season-ending injured reserve days later -- Bobo was competing for the
+      same possession/slot role. That directly clears volume for Shaheed
+      behind the top of the depth chart, on top of the return-game work he
+      already owns.
+    source: "seattletimes.com and ESPN.com Jake Bobo injury reports, 2026-08-21; seahawks.com Bobo IR / Hicks signing, 2026-08-2x; seahawks.com camp storylines piece"
+    date: 2026-08-26
+
+  - name: "Stefon Diggs"
+    points_multiplier: 1.08
+    risk: medium
+    tier_shift: -1
+    note: >-
+      Signed with Washington and reportedly drawing plenty of attention from
+      Jayden Daniels; Eisenberg moved him to round 8 and expects ADP to jump
+      from 127.6. The same reports downgrade Terry McLaurin for the mirror
+      reason, which is the cross-check that this is a real target reallocation
+      rather than one beat writer's enthusiasm.
+    source: "CBS Eisenberg 8/17/26; Footballguys preseason week 3"
+    date: 2026-08-27
+    expires: 2026-09-20
+
+  - name: "Wan'Dale Robinson"
+    points_multiplier: 1.08
+    risk: medium
+    note: >-
+      Signed a 4-year, $70M deal to reunite with OC Brian Daboll (his coach
+      for four years with the Giants), and camp reporting is specific about
+      the fit: he's "penciled in for the slot" as a high-volume, tempo-passing
+      "safety blanket," and one outlet flatly states he "ended the offseason
+      with the most momentum" of the receiver group. He is walking into an
+      established, scheme-familiar role rather than an open competition. The
+      offsetting factor is a crowded room -- Calvin Ridley (a returning
+      1,000-yard receiver) and rookie Carnell Tate are both projected to play
+      significant boundary snaps, so this is a real role in a three-way split
+      rather than a clear WR1 claim, hence medium and not low risk.
+    source: "atozsports.com Titans camp report ('most momentum'); tennesseetitans.com WR camp preview, Aug 2026"
+    date: 2026-08-26
+
+  - name: "Christian Watson"
+    points_multiplier: 1.07
+    risk: medium
+    note: >-
+      Full ACL recovery looks real, not just optimistic framing: three
+      touchdowns through Green Bay's first three camp practices, described as
+      playing at "the peak of his powers." The Packers backed that up with a
+      4-year extension worth up to $110.5M. Also relevant and not in the 8/13
+      file: Romeo Doubs left Green Bay for New England in free agency (see his
+      own entry above), which removes a target competitor from the WR room
+      behind Jayden Reed and rookie Matthew Golden. Kept at medium rather than
+      low risk because his history includes multiple hamstring issues as a
+      rookie and a torn ACL last season -- explosive camp tape doesn't erase
+      that durability record.
+    source: "packers.com camp notes; 247sports.com ACL-recovery patience piece, Aug 2026"
+    date: 2026-08-26
+
+  - name: "D'Andre Swift"
+    points_multiplier: 1.07
+    risk: low
+    note: >-
+      Upgraded from the 8/26 entry on a concrete depth-chart event rather than
+      more of the same reporting: Kyle Monangai hyperextended his knee, is
+      expected to miss multiple weeks and is in doubt for Week 1. Both
+      trackers draw the same conclusion, that Swift gains the larger role.
+    source: "Yahoo camp tracker; Footballguys preseason week 3 (Bears)"
+    date: 2026-08-27
+    expires: 2026-09-20
+
+  - name: "Parker Washington"
+    points_multiplier: 1.07
+    risk: medium
+    note: >-
+      Real 2025 production the projection may be underweighting: he finished
+      as fantasy's WR12 over the final nine weeks of last season on the
+      strength of developed chemistry with Trevor Lawrence. He opened 2026
+      camp strong (leaping, twisting catch on a back-shoulder throw; deep
+      completion from Lawrence) and is one of Jacksonville's three starting
+      wideouts alongside Brian Thomas Jr. and Jakobi Meyers. He missed about a
+      week of practice in mid-August with an undisclosed injury, but was back
+      at practice 8/23 and it was never treated as a long-term concern.
+    source: "jaguars.com training camp observations; news4jax.com camp notebook 2026-08-23; rotoballer.com return-to-practice note"
+    date: 2026-08-26
+
+  - name: "Chris Olave"
+    points_multiplier: 1.06
+    risk: low
+    note: >-
+      Reinforces the 8/26 reversal from avoid to target with an independent
+      source. Eisenberg lists him a riser into late round 2 / early round 3
+      explicitly on the Jordyn Tyson hamstring, which has since worsened to a
+      two-month absence. The $132M extension signed 7/30 already ended the
+      hold-in. Yates is the lone bust vote and cites "depth chart
+      competition", which is precisely what Tyson's injury removed.
+    source: "CBS Eisenberg 8/17/26; Yahoo camp tracker"
+    date: 2026-08-27
+    expires: 2026-09-20
+
+  - name: "Colston Loveland"
+    points_multiplier: 1.06
+    risk: low
+    note: >-
+      Strengthens the 8/26 read rather than repeating it. Now described as
+      "rapidly emerging as the centerpiece of the Bears' passing attack" with
+      Caleb Williams throwing him touchdowns in the 8/26 practice, and the
+      target competition thinned: Luther Burden III is out for the rest of the
+      preseason with a groin and DJ Moore has left for Buffalo.
+    source: "Footballguys preseason week 3; Bears camp report 8/26/26"
+    date: 2026-08-27
+    expires: 2026-09-20
+
+  - name: "DeVonta Smith"
+    points_multiplier: 1.06
+    risk: medium
+    note: >-
+      Two things moved since the projection was set, in opposite directions,
+      netting to a modest bump. Role upgrade: with A.J. Brown traded to New
+      England, Smith is now Philadelphia's clear No. 1 target -- a genuine
+      change from a co-No.1 role. Availability drag: he missed the majority of
+      camp and preseason with a hamstring injury, and only returned to full,
+      unrestricted practice on 2026-08-24 (his first fully-cleared day in
+      three weeks). The Eagles have not expressed Week 1 concern. Kept to
+      medium risk rather than low because of how recently he's been back to
+      full speed, and because Philadelphia's run-heavy, tush-push-centric
+      offense caps target volume for any Eagles WR relative to a pass-first
+      offense.
+    source: "Philadelphia Inquirer camp observations 2026-08-24; NBC Sports/PFT and FantasyPros hamstring tracker, Aug 2026"
+    date: 2026-08-26
+    expires: 2026-09-08
+
+  - name: "Jonathon Brooks"
+    points_multiplier: 1.06
+    risk: high
+    note: >-
+      Rose 13 spots to No. 88 after overtaking Chuba Hubbard, who has a
+      hamstring strain, and scored a goal-line touchdown in preseason week 3.
+      Dave Canales has praised an "explosive three-down skill set". Risk stays
+      high: this is a double-ACL recovery and Hubbard is expected back Week 1,
+      so it is a committee until it isn't.
+    source: "Draft Sharks risers/fallers 8/14/26; Footballguys week 3"
+    date: 2026-08-27
+    expires: 2026-09-20
+
+  - name: "Terrance Ferguson"
+    points_multiplier: 1.06
+    risk: high
+    note: >-
+      New entry. Real camp buzz -- "star of the Rams' offseason program,"
+      extended reps with Stafford, "looking more like a big receiver than" a
+      traditional in-line TE, and Sean McVay is leaning into 13-personnel
+      (3-TE) sets that specifically grow his role in Year 2. But there is no
+      clean starting job: the room also has Higbee, Colby Parkinson, Davis
+      Allen and 2nd-round rookie Max Klare, and McVay's stated plan is more
+      multi-TE packages, not "Ferguson is the starter." Layered on top: he was
+      pulled to work off to the side at Tuesday's (8/25) practice for an
+      unclear reason, with McVay expected to clarify -- unresolved as of this
+      writing. Heaviest trending add among our TE list (12,584 adds) but the
+      role and health are both still forming; small move, high risk, short
+      expiry to force a re-check.
+    source: "LAFB Network and Yahoo Sports Rams camp reports, Aug 2026; Rams injury report note 2026-08-25"
+    date: 2026-08-26
+    expires: 2026-09-05
+
+  - name: "A.J. Brown"
+    points_multiplier: 1.05
+    risk: medium
+    note: >-
+      KEEP AND NUDGE UP from the 2026-08-13 entry (1.03). Chemistry with Drake
+      Maye kept building rather than stalling: in the 2026-08-19 joint
+      practice with Philadelphia, Maye connected with Brown again, continuing
+      the trend from the earlier 11-on-11 work (4-for-5 with a TD). No injury
+      flags. Small move because it is a new offense and the sample is still
+      preseason reps, but the direction of the evidence since 8/13 is
+      consistently positive.
+    source: "NBC Sports Boston/Pats Pulpit joint-practice coverage, 2026-08-19"
+    date: 2026-08-26
+
+  - name: "Brock Bowers"
+    points_multiplier: 1.05
+    risk: low
+    note: >-
+      New entry. Bowers was "plagued by injuries" in his 2025 sophomore
+      season, which is dragging his career-average baseline down; camp reports
+      have him "back to 100 percent" and "looking like one of the NFL's top
+      tight ends," with red-zone TD connections to Kirk Cousins in camp
+      scrimmages ("he's like a coach out there," Bowers on Cousins). Health,
+      not role, is the delta -- the target share was never in question. Small
+      move because the projection likely already reflects most of his talent;
+      this closes the health gap.
+    source: "Raiders.com training camp notebook 7/31 and 8/10; AP via Washington Times 2026-08-10"
+    date: 2026-08-26
+
+  - name: "Chase Brown"
+    points_multiplier: 1.05
+    risk: low
+    note: >-
+      Bengals OC Dan Pritcher has moved him across formations all camp --
+      slot, slants, jet sweeps, 20 personnel, motion into the backfield --
+      described as one of the most encouraging signs out of camp and pointing
+      to a massive workload. Matters directly: he is the most common player
+      our own mock hands us at pick 19.
+    source: "Bengals camp reporting, August 2026; Field Yates top-160 (RB8)"
+    date: 2026-08-27
+    expires: 2026-09-20
+
+  - name: "Darren Waller"
+    points_multiplier: 1.05
+    risk: high
+    note: >-
+      SUPERSEDES the 2026-08-13 dead-end note -- he is no longer absent from
+      ESPN's pool. Board now lists him TE, Carolina, ADP 170.26 (our pick 19th
+      round range), which is free at the type of draft position where this
+      league's roster construction is already decided. Signed a 1-year deal
+      8/12; HC Dave Canales specifically praised his red-zone size/ability for
+      Bryce Young ("a dynamic possibility... he's fast"). 2025 with Miami: 6
+      TDs on just 283 receiving yards in 9 games -- a real
+      touchdown-dependent, TD-or-bust profile at 33 years old, which is
+      exactly why risk is high rather than the multiplier being larger. Not a
+      target for our early TE picks; a very late dart if the board is thin.
+    source: "Yahoo Sports and WBTV Panthers signing report, 2026-08-12/13"
+    date: 2026-08-26
+
+  - name: "Deebo Samuel Sr."
+    points_multiplier: 1.05
+    risk: medium
+    note: >-
+      Ricky Pearsall is out for the season after PCL surgery, and Mike Evans
+      arrives with a recurring quad problem. Both vacate snaps Samuel is the
+      obvious beneficiary of.
+    source: "Yahoo camp injury tracker 8/25/26"
+    date: 2026-08-27
+    expires: 2026-09-20
+
+  - name: "Jake Ferguson"
+    points_multiplier: 1.05
+    risk: low
+    note: >-
+      New entry, small upgrade. Dallas extended Ferguson (4yr/$50M) and camp
+      coverage has him "off to a great start," with a clear, repeated
+      connection to Dak Prescott on intermediate/seam throws (four connections
+      in one Thursday practice). Dealing with a back contusion described as
+      not serious. Confirms rather than discovers a role, so the move is
+      small; late-round TE value at ADP ~111.
+    source: "Heavy.com and SI.com Cowboys camp reports, Aug 2026"
+    date: 2026-08-26
+
+  - name: "Jameson Williams"
+    points_multiplier: 1.05
+    risk: low
+    note: >-
+      Holds and slightly extends the 8/26 target read into the final preseason
+      week: Dan Campbell sees him making a huge impact and stacking good days.
+      He is the most common return on pick 54 in our mock at 55%, which is
+      exactly the pick the proposed trade would send away.
+    source: "Lions camp reporting, August 2026 (Dan Campbell)"
+    date: 2026-08-27
+    expires: 2026-09-20
 
   - name: "Jaxon Smith-Njigba"
     points_multiplier: 1.05
     risk: low
     note: >-
-      Reigning Offensive Player of the Year off a record-breaking season; his
-      ~36% target share in 2025 was the highest by any receiver since 2012. OC
-      Brian Fleury is adding new routes and alignments rather than reducing his
-      role. Highest-floor receiver on the board, and volume is what 0.5 PPR pays
-      for. He is the WR the league's round-5 receiver cliff is measured against.
-    source: "Seahawks.com camp storylines + NFL.com, 2026-08-12"
-    date: 2026-08-13
+      Re-verified, unchanged. Nothing in the last two weeks contradicts the
+      8/13 read: still the reigning AP Offensive Player of the Year off a
+      record-breaking 119-1,793 season, now the highest-paid WR in the NFL
+      (4yr/$168.8M signed this camp), and OC Brian Fleury (formerly SF TEs/run
+      game coach, replacing Klint Kubiak who left to be Raiders HC) is adding
+      to his route tree rather than reducing his role. No injury flags.
+      Holding the same move.
+    source: "Seahawks.com camp presser 8/12; NFL.com camp notes, Aug 2026"
+    date: 2026-08-26
 
-  - name: "Ladd McConkey"
-    points_multiplier: 1.12
-    tier_shift: -1
+  - name: "Jaylen Waddle"
+    points_multiplier: 1.05
     risk: medium
     note: >-
-      Genuine scheme change, not hype: Mike McDaniel is the new Chargers OC and
-      McConkey profiles as the centerpiece of a YAC-heavy system. Keenan Allen
-      is gone, so McConkey is Herbert's primary third-down and red-zone target.
-      Said he expects to be full-go for camp after a limited spring (hamstring).
-      Was only WR29 in target share (19.8%) in 2025 -- the projection is priced
-      off that, and the role changed underneath it.
-    source: "Chargers.com 2026 camp preview; boltbeat/SI camp reporting, Jul-Aug 2026"
-    date: 2026-08-13
+      Traded from Miami to Denver for a 2026 first plus third- and fourth-
+      round picks -- confirmed real, not stale. Slots in as a clear top-two
+      receiver alongside Courtland Sutton (who has since taken a load-
+      management -- not injury -- reduction in reps) on a QB1-seed offense
+      with Bo Nix. He left an 8/13-ish practice with left-leg tightness and
+      was out roughly 11 days, but returned to full-team work on 2026-08-24/25
+      wearing only a compression sleeve, described by Broncos coverage as
+      showing no limitations; Sean Payton said barring a setback it shouldn't
+      affect his season. Kept modest (not larger) because he is still
+      splitting an established WR1 role with Sutton rather than clearly
+      usurping it.
+    source: "Denver7/Washington Post and Mile High Sports camp reports, Aug 2026; Denver Broncos trade reporting, 2026"
+    date: 2026-08-26
+    expires: 2026-09-08
 
-  - name: "Garrett Wilson"
-    points_multiplier: 1.12
-    tier_shift: -1
+  - name: "Kenneth Walker III"
+    points_multiplier: 1.05
     risk: medium
     note: >-
-      Missed most of 2025 with a knee injury, which is dragging the prior-season
-      half of his projection down. HC Aaron Glenn says he is fully ready to go;
-      camp reports have Geno Smith targeting him repeatedly (one practice: five
-      connections, no incompletions). ADP ~36 is buying a healthy WR1 at an
-      injured player's price.
-    source: "NewYorkJets.com camp practice reports 7/29 and 8/7/2026; ESPN camp intel"
-    date: 2026-08-13
-
-  - name: "DJ Moore"
-    points_multiplier: 1.12
-    tier_shift: -1
-    risk: medium
-    note: >-
-      Traded from Chicago to Buffalo and is getting "No. 1 receiver-type
-      treatment" from Josh Allen with the first-team offense -- highlight catches
-      on both of the first two camp days, a deep TD, and Allen actively working
-      on communication with him. Large QB upgrade plus an uncontested target
-      hierarchy. Projection still reflects his Bears usage.
-    source: "SI/Bills On SI and Athlon camp reports, late Jul-Aug 2026"
-    date: 2026-08-13
-
-  - name: "Tyler Warren"
-    points_multiplier: 1.12
-    tier_shift: -1
-    risk: medium
-    note: >-
-      The Colts enter 2026 without their top two receivers from 2025: Michael
-      Pittman Jr. was traded to Pittsburgh in March and Alec Pierce opened camp
-      on PUP after March ankle surgery (4-6 month timeline). Warren, a Pro Bowl
-      rookie, has been Daniel Jones' most frequent target in camp including the
-      joint practice with New England. Vacated volume plus an established role.
-      Matters more than usual here: a late TE returns only 76% of an early one.
-    source: "Colts.com camp notebook, Aug 2026; ESPN Colts camp intel; PUP report"
-    date: 2026-08-13
-
-  - name: "D'Andre Swift"
-    points_multiplier: 1.08
-    tier_shift: -1
-    risk: medium
-    note: >-
-      Career highs in 2025 under Ben Johnson: 1,087 rush yards and 9 TDs on 223
-      carries, plus 34 catches for 299 yards. Still atop the Chicago depth chart,
-      and committee partner Kyle Monangai has been notably absent from camp with
-      an injury. The receiving work is worth real points at 0.5 PPR. ADP ~73 for
-      a back the model already ranks inside the top 40 is the widest
-      price-to-value gap on the board.
-    source: "ChicagoBears.com RB camp preview; Yahoo/BearGoggles camp notes, Jul-Aug 2026"
-    date: 2026-08-13
-
-  - name: "Jameson Williams"
-    points_multiplier: 1.08
-    risk: medium
-    note: >-
-      Back-to-back 1,000-yard seasons; 2025 career highs of 65-1,117-7. Listed
-      among Detroit's projected starters and described by the team's own beat as
-      having his most consistent offseason yet. The board's "depth chart #2" flag
-      understates a proven second option in a high-volume offense.
-    source: "DetroitLions.com WR camp preview and camp notes, Jul-Aug 2026"
-    date: 2026-08-13
+      REVISES the 2026-08-13 entry (1.03) modestly upward. Confirmed: this is
+      a free-agent signing (3yr/$45M), not a trade -- ESPN's KC team tag is
+      correct, verified against multiple 2026 sources; Walker is the reigning
+      Super Bowl LX MVP. Camp reporting since 8/13 has been consistently
+      positive and specific rather than generic -- he has taken receiving-game
+      reps alongside Mahomes' top pass-catchers (Rice, Thornton, Kelce) in the
+      same practice groupings, and Kansas City's presumed primary early-down
+      competition (Isiah Pacheco) is gone (now with Detroit). Flagged, not
+      priced: Walker was held out of a Tuesday practice in late August with a
+      minor foot issue -- day-to-day, no missed-time report yet, so it stays
+      in the risk band rather than the multiplier.
+    source: "SI/Chiefs OnSI \"bringing out the best in the entire Chiefs backfield\" and AtoZ Sports camp storylines, both Aug 2026; Yahoo Sports \"turning heads\" preseason report; CBS Sports fantasy news (foot, late Aug 2026)"
+    date: 2026-08-26
 
   - name: "Rome Odunze"
-    points_multiplier: 1.07
-    risk: medium
+    points_multiplier: 1.05
+    risk: low
     note: >-
-      DJ Moore was traded to Buffalo, vacating the target share Odunze was
-      tracking toward before a left-foot stress fracture derailed his 2025. Clear
-      path to WR1 in Ben Johnson's offense. Discounted rather than pushed hard
-      because the foot injury cost him most of a season and Luther Burden III is
-      also in the room.
-    source: "BleacherNation Bears camp preview 2026-07-23; ESPN Bears camp piece"
-    date: 2026-08-13
+      "Stepping in comfortably as top receiver" with Burden III out for the
+      preseason and DJ Moore gone to Buffalo. The foot injury that shows up in
+      older breakout write-ups is no longer the story.
+    source: "Footballguys preseason week 3 (Bears)"
+    date: 2026-08-27
+    expires: 2026-09-20
 
-  - name: "Colston Loveland"
-    points_multiplier: 1.07
+  - name: "Tre Tucker"
+    points_multiplier: 1.05
     risk: medium
     note: >-
-      Led the Bears in receiving in 2025 (713 yards, 6 TDs) after a slow start
-      and graded 5th among TEs at PFF (81.1). Multiple contested camp TDs from
-      Caleb Williams in 7-on-7. Consensus tier-2 TE behind only Bowers and
-      McBride. Cole Kmet still takes some snaps, which caps the upside.
-    source: "247Sports Bears camp report; WindyCityGridiron TE breakdown, Jul-Aug 2026"
-    date: 2026-08-13
+      Real scheme change, not just a trending-add blip: under the departed
+      Chip Kelly offense in 2025 Tucker was locked outside (83.2% of routes
+      outside vs. 14.5% slot). The new offensive staff is instead asking
+      receivers to play "X," "Z," and slot rather than pigeonholing him, and
+      the Raiders enter 2026 with no clearly established No. 1 receiver -- the
+      starting trio is Tucker, Jack Bech, and Jalen Nailor, with new coaches
+      specifically praising Tucker's leadership. More versatile role plus a
+      wide-open target hierarchy is a real (if modest) opportunity bump. Also
+      a trending add (11,490 adds, 24h).
+    source: "raiders.com Chip Kelly flexibility piece; si.com Raiders WR preview, Aug 2026"
+    date: 2026-08-26
+
+  - name: "Javonte Williams"
+    points_multiplier: 1.04
+    risk: low
+    note: >-
+      Ripping off big runs in camp following last year's career season in
+      Dallas, with the offense a year into continuity. Matters because he is
+      the player our mock hands us at pick 30 in about 60% of worlds.
+    source: "Cowboys camp reporting, August 2026"
+    date: 2026-08-27
+    expires: 2026-09-20
 
   - name: "Tetairoa McMillan"
-    points_multiplier: 1.05
-    risk: medium
+    points_multiplier: 1.04
+    risk: low
     note: >-
-      Commanded a 25.4% target share as a rookie (70-1,014-7). HC Dave Canales
-      says the plan is to move him into the slot more, which should mean fewer
-      snaps against top corners. Held to +5% rather than more because Carolina
-      just signed Darren Waller (2026-08-12), who was a six-TD red-zone target in
-      nine games last year and takes some of that work.
-    source: "Panthers.com; WSJS/Josh Graham via BleacherReport camp notes, Jul-Aug 2026"
-    date: 2026-08-13
+      Has secured the top receiver spot in Carolina. Live at our pick 43 in
+      the mock, so the note is load-bearing rather than decorative.
+    source: "Footballguys preseason week 3 (Panthers)"
+    date: 2026-08-27
+    expires: 2026-09-20
 
-  - name: "Breece Hall"
-    points_multiplier: 1.05
-    risk: medium
-    note: >-
-      Franchise-tagged in March, then signed a multi-year extension on 2026-05-11
-      -- the Jets say they intend to feature him as the lead back with more
-      touches. Rushed for 1,065 yards in 2025. Braelon Allen and Isaiah Davis
-      still take a share, so this is a confirmation, not a breakout call.
-    source: "NewYorkJets.com RB camp preview 2026; AtoZ Sports Jets report"
-    date: 2026-08-13
-
-  - name: "Jordyn Tyson"
-    points_multiplier: 1.10
-    risk: medium
-    note: >-
-      No. 8 overall pick who has ramped up sharply over the last two camp
-      practices -- creating separation and becoming a frequent Tyler Shough
-      target -- while Chris Olave sits out team drills in a contract hold-in.
-      Rookie WR, so high risk, but ADP ~98 for the WR2 in a passing offense with
-      the incumbent absent is a real late-round swing.
-    source: "Yahoo Sports and NOLA.com Saints camp reports, Aug 2026"
-    date: 2026-08-13
-    expires: 2026-09-15
-
-  - name: "Carnell Tate"
-    points_multiplier: 1.05
-    risk: high
-    note: >-
-      No. 4 overall pick, already running a full route tree in camp and caught
-      three TDs from Cam Ward in one session; named an Offensive Rookie of the
-      Year candidate. Rookie receivers on a young-QB offense are volatile, so the
-      move is small and the risk band is wide.
-    source: "SI/On SI rookie WR camp roundup; Yahoo Sports Titans note, Aug 2026"
-    date: 2026-08-13
-
-  - name: "A.J. Brown"
+  - name: "Jaylen Warren"
     points_multiplier: 1.03
     risk: medium
     note: >-
-      Acquired by New England (2028 first + 2027 fifth) to be Drake Maye's WR1.
-      Camp chemistry started slow but has clearly improved -- Maye went 4-for-5
-      with a TD targeting him in 11-on-11, plus a one-handed end-zone TD and a
-      deep score over Christian Gonzalez. Kept small because the chemistry is
-      still being built and it is a new offense.
-    source: "Boston Globe 2026-07-31; NBC Sports Boston and PatsFans camp notes"
-    date: 2026-08-13
+      New entry. Warren opened camp as the depth-chart RB1 (Aug 5) and has
+      kept a "slight edge" through preseason Week 2, where he and Rico Dowdle
+      split the Pittsburgh backfield almost exactly evenly (Warren: 9 snaps, 5
+      carries/17 yards on the first-team drives; Dowdle: 10 snaps, 5
+      carries/18 yards, 1 catch). Multiple outlets independently describe
+      Warren's edge as coming specifically from third-down/passing-game usage,
+      which is worth more in this league's 0.5 PPR than an even carry split
+      implies. Small move because this reads as a confirmed even committee,
+      not a lead role.
+    source: "NBC Sports \"Steelers list Warren as RB1\" 2026-08-05; Steelers Depot and RotoBaller preseason Week 2 snap breakdown 2026-08-16/17; WPXI/Yahoo \"Dowdle or Warren RB1? Steelers keeping plans close to the vest,\" Aug 2026"
+    date: 2026-08-26
+
+  - name: "Justin Jefferson"
+    points_multiplier: 1.03
+    risk: medium
+    note: >-
+      REVERSED from the 2026-08-13 downgrade (0.96, high risk), which was
+      priced entirely on Minnesota having no named starting QB. That is now
+      resolved: HC Kevin O'Connell named Kyler Murray the Week 1 starter on
+      2026-08-12, ending the McCarthy competition (Murray took the larger
+      share of first-team reps in the 10 days before the decision). Small
+      residual caution rather than a full reversal to the pre-downgrade
+      number, because Jefferson has a mild hamstring strain that had him
+      limited/out for a stretch of camp -- reporting is not concerned about
+      Week 1, but hamstrings are exactly the injury type that recurs, hence
+      risk stays medium rather than dropping to low.
+    source: "NFL.com / CBS Minnesota, Vikings QB decision 2026-08-12; Vikings.com and profootballnetwork.com hamstring updates, Aug 2026"
+    date: 2026-08-26
+    expires: 2026-09-08
 
   - name: "Rashee Rice"
     points_multiplier: 1.03
     risk: high
     note: >-
-      Served a 30-day sentence in May for a probation violation. Ian Rapoport
-      reports no further league discipline is expected, which removes the
-      suspension tail the market has been pricing. He is now participating in
-      11-on-11 for the first time in camp after rehabbing his knee while
-      incarcerated. Upside is real, the availability history is not clean --
-      hence a small move and a high risk band.
-    source: "NFL.com and Rapoport via Heavy/TotalProSports, Jul-Aug 2026"
-    date: 2026-08-13
+      RE-VERIFIED 2026-08-26, KEEP as-is. No further league discipline
+      confirmed (already priced in the 8/13 note). New since then: he
+      progressed to full 11-on-11 team drills at camp -- described as a "major
+      step forward" -- and is expected to be ready for Week 1 vs. Denver,
+      though he likely won't play much if at all in the preseason itself. One
+      added caution not in the 8/13 note: this offseason included a knee
+      debridement procedure to clean up debris in the surgically repaired
+      knee, on top of the incarceration-interrupted rehab. Progress is real
+      and unbroken, but so is the accumulated wear on that knee -- multiplier
+      and high-risk band both stay where they were.
+    source: "atozsports.com/Yahoo Sports Chiefs camp report; profootballrumors.com full-clearance report, Aug 2026"
+    date: 2026-08-26
 
-  - name: "Kenneth Walker III"
-    points_multiplier: 1.03
-    risk: medium
-    note: >-
-      Signed by Kansas City explicitly to be the lead back, and the Chiefs are
-      building the run game around him. Confirmation of the projection rather
-      than new information, so the move is deliberately small.
-    source: "Chiefs camp coverage via Yardbarker/AtoZ Sports, Jul 2026"
-    date: 2026-08-13
+  # --------------------------------------- neutral -- risk / tier only
 
-  - name: "Trey McBride"
+  - name: "Bijan Robinson"
     risk: low
     note: >-
-      No points change -- nothing in camp contradicts the projection. Entry
-      exists only to narrow the volatility band: near-unanimous All-Pro in 2025,
-      TE1 or TE2 in every ranking checked, entrenched target share in Arizona.
-      The safest way to beat this league's 76% late-TE decay.
-    source: "ESPN league poll via ArizonaSports; NBC Sports TE tiers, Jul-Aug 2026"
-    date: 2026-08-13
+      No points change. Briefly did not practice Day 1 of camp while finishing
+      a new contract, then signed a 3-year extension making him the
+      highest-paid RB in NFL history and returned to full practice. Beat
+      reporting has him running a wheel route for what would have been a TD in
+      his first 11-on-11 series back; he was held out of the preseason opener
+      only as a planned veteran ramp-up, not injury. Confirms the workhorse
+      role the projection already assumes -- entry narrows volatility rather
+      than moving points.
+    source: "AtlantaFalcons.com camp reports; TheFalcoholic, Aug 2026"
+    date: 2026-08-26
 
-  # -------------------------------------------------------------- downgrades
-
-  - name: "Jeremiyah Love"
-    points_multiplier: 0.90
-    tier_shift: 1
+  - name: "Breece Hall"
+    points_multiplier: 1.0
     risk: high
     note: >-
-      Sources conflict, so this is smaller than the bearish read alone would
-      justify. Bearish: Tyler Allgeier took the majority of first-team carries
-      through the first eight camp practices, the room also holds James Conner
-      and Trey Benson, Arizona signed Allgeier specifically to cap the rookie's
-      short-yardage work, and OC Nathaniel Hackett's on-record assessment was
-      "he's definitely a rookie". Bullish: his role expanded and he led the
-      backfield on 2026-08-09. The projection currently treats him as a top-10
-      RB; a committee rookie at ADP 19 is exactly our pick-19 trap.
-    source: "Yahoo Sports Cardinals camp observations; azfamily.com; SI Cardinals, Jul-Aug 2026"
-    date: 2026-08-13
-    expires: 2026-09-15
+      REVISES the 2026-08-13 entry (1.05, risk medium). The extension/lead-
+      role thesis is unchanged and still real, but it is now offset by a fresh
+      injury the earlier entry did not see: Hall left an Aug 17 practice after
+      a non-contact play, HC Aaron Glenn confirmed a groin strain and said
+      Hall is out 2-3 weeks and will not play in either remaining preseason
+      game. Glenn's stated expectation is that Hall is ready for the Week 1
+      opener, and the initial read was not alarming -- but groin strains can
+      linger, and he will take the field for a real game with zero preseason
+      reps behind him. Net effect: cancel the prior +5%, keep the extended/
+      featured-role read at roughly neutral, and move risk to high rather than
+      cut points further, since the team's own timeline says he plays Week 1.
+    source: "NewYorkJets.com practice report 2026-08-17; SI/Jets Injury Tracker and Yardbarker (Aaron Glenn presser) 2026-08-17/18; Heavy.com \"Jets dodge worst case scenario\" 2026-08-18"
+    date: 2026-08-26
+    expires: 2026-09-10
 
-  - name: "Chris Olave"
-    points_multiplier: 0.90
-    tier_shift: 1
+  - name: "Dallas Goedert"
+    risk: low
+    note: >-
+      Checked, no change. Confirmed again as Philadelphia's starting TE for
+      2026 off a career-high 11 TDs in 2025 (Eagles franchise record for a
+      TE). Camp has been comparatively quiet for him through the first week,
+      but he connected with Hurts for a TD in practice and nothing in the
+      reporting threatens the role. Board projection already reflects a proven
+      starter; no adjustment warranted.
+    source: "PhillyVoice Eagles camp notes, Day 6, Aug 2026"
+    date: 2026-08-26
+
+  - name: "J.K. Dobbins"
     risk: high
     note: >-
-      Holding in over a contract extension: present at camp but watching 7-on-7
-      and full-team drills from the sideline. Meanwhile New Orleans spent the No.
-      8 overall pick on Jordyn Tyson, who is building chemistry with Tyler Shough
-      in the reps Olave is not taking. Missed camp plus a first-round target
-      competitor, priced as a top-10 WR.
-    source: "NOLA.com Saints camp report; LouisianaSports camp Day 1, Jul-Aug 2026"
-    date: 2026-08-13
-    expires: 2026-09-30
+      No points change -- Denver's backfield is a genuine three-way timeshare
+      (Dobbins, RJ Harvey, rookie Jonah Coleman) and nothing since 2026-08-13
+      changes that read; the projection already discounts him for it. Entry
+      exists only to flag the injury pattern: Dobbins left an early-August
+      practice with a "soft-tissue" issue that HC Sean Payton called minor
+      ("we're just being smart with it"), then sat out both of Denver's first
+      two preseason games before being cleared to play in the finale. Nothing
+      structural reported, but Dobbins has a career-long history of soft-
+      tissue injuries limiting his workload, which is why this stays a risk
+      flag rather than a points cut.
+    source: "Denver Sports and NBC Sports Payton pressers 2026-08-10/11; SI/OnSI Broncos camp-impact piece, Aug 2026"
+    date: 2026-08-26
 
-  - name: "Travis Etienne Jr."
-    points_multiplier: 0.93
+  - name: "Ja'Marr Chase"
+    risk: low
+    note: >-
+      No points change. Flagged Questionable (knee) on the injury feed, but
+      the reporting is reassuring: he hyperextended his left knee on a
+      downfield route on 2026-08-25, limped off under his own power, and told
+      reporters "It's just a little tweak. I'm fine." He's sitting out the
+      preseason finale vs. Philadelphia (8/28) and was held out of practice
+      8/26, both described across multiple outlets as precautionary during the
+      last stretch of a meaningless preseason, not a Week 1 concern. Entry
+      exists only to pull the risk band down from what a bare "Questionable"
+      tag implies -- the underlying report is one of the more reassuring "star
+      player gets banged up in August" stories going.
+    source: "FOX19 Cincinnati, NBC Sports and ClutchPoints Bengals camp reports, 2026-08-25 and 08-26"
+    date: 2026-08-26
+    expires: 2026-09-08
+
+  - name: "Jahmyr Gibbs"
+    risk: high
+    tier_shift: 1
+    note: >-
+      No points change, but the risk band on a consensus top-2 overall pick
+      should not be narrow while he is holding in. Gibbs continues to miss
+      practices awaiting an extension and was held out of the preseason
+      opener. Bijan Robinson's identical hold-in resolved with a three-year,
+      $51M guaranteed deal, which is the template -- but it has not happened
+      yet.
+    source: "ESPN hold-in tracker 8/2026; preseason opener inactives"
+    date: 2026-08-27
+    expires: 2026-09-13
+
+  - name: "Jonathan Taylor"
+    risk: low
+    note: >-
+      No points change -- this confirms rather than moves the projection.
+      Signed a two-year, $47M extension through 2028, second-highest-paid RB
+      in the league, and sits RB4 on both ESPN ranking sets. He is the player
+      our mock takes at pick 6 in ~71% of worlds, so the entry exists to hold
+      the volatility band narrow rather than to nudge the number.
+    source: "Colts extension reporting; Mike Clay + Field Yates rankings (RB4)"
+    date: 2026-08-27
+
+  - name: "Rico Dowdle"
     risk: medium
     note: >-
-      Signed 4yr/$52M and is taking the first-team reps, but the Saints' first
-      unofficial depth chart lists him and Alvin Kamara as co-RB1s, not starter
-      and backup. The projection reads him as a workhorse; the depth chart reads
-      him as a timeshare. Small move because the reps do favour him.
-    source: "SI/Saints On SI and ESPN Saints camp intel, Aug 2026"
-    date: 2026-08-13
+      No points change -- confirmed as a true even committee with Jaylen
+      Warren rather than a lead or clear backup role (see Warren entry for the
+      preseason Week 2 snap/carry split). Entry exists to set the volatility
+      band: Dowdle is coming off a huge second half of 2025 with Carolina, but
+      his 2026 role is a genuine 50/50 read rather than the workhorse volume
+      that produced last year's numbers.
+    source: "Same as Jaylen Warren entry -- Steelers Depot/RotoBaller preseason Week 2 recap; WPXI/Yahoo committee report, Aug 2026"
+    date: 2026-08-26
 
-  - name: "Christian McCaffrey"
-    points_multiplier: 0.94
+  - name: "Trey McBride"
+    risk: medium
+    note: >-
+      Deliberately left flat despite genuine disagreement, and the
+      disagreement is the note. Four ESPN analysts (Bowen, Clay, Fulghum,
+      Karabell) call him a bust on regression from a historic 2025 -- 126
+      receptions, 25.4% target share, first in red-zone targets among 59
+      qualifying TEs. Against that, Footballguys has him consistently leading
+      the Cardinals in practice targets through week 3 and Yahoo argues he is
+      worth a first-round pick. Regression from an all-time season is not the
+      same as decline, and this league's 76% late-TE decay is what actually
+      makes him valuable here. Risk raised to medium; the projection stands.
+    source: "ESPN sleepers/busts/breakouts 2026; Footballguys week 3; azcardinals 8/24/26"
+    date: 2026-08-27
+    expires: 2026-09-20
+
+  # -------------------------------------------------------- downgrades
+
+  - name: "Tyler Warren"
+    points_multiplier: 0.97
+    risk: medium
+    note: >-
+      Slight trim and a wider band, not a fade. The groin arrived in the 8/19
+      joint practice with Atlanta; he has been limited since, was held out of
+      preseason week 2, is unlikely for week 3, and reporting on 8/26 has the
+      Colts prepared to hold him out of practice entirely to protect Week 1.
+      Every source still expects him available for the opener. Held as a
+      target -- he is our most common return at pick 43 -- but two weeks of
+      caution is worth more than the "no Week 1 worry" line the 8/26 entry
+      leaned on.
+    source: "Yahoo camp tracker; FantasyPros 8/19 + 8/26; PFF preseason week 3"
+    date: 2026-08-27
+    expires: 2026-09-13
+
+  - name: "Jerry Jeudy"
+    points_multiplier: 0.96
+    risk: medium
+    note: >-
+      Still nominally the Browns' top receiver, but his role is being actively
+      redefined underneath him: with Denzel Boston named the starting boundary
+      ('X') receiver, reporting says the plan is to move Jeudy around the
+      formation rather than anchor him on the boundary, and both rookies
+      (Boston and KC Concepcion) are described as "threatening to change the
+      pecking order." Not a benching -- he still gets snaps and touches -- but
+      the target hierarchy he was projected around is less certain than it was
+      two weeks ago.
+    source: "clevelandbrowns.com WR corps position preview; heavy.com Jeudy 'uncomfortable news' piece, Aug 2026"
+    date: 2026-08-26
+
+  - name: "Makai Lemon"
+    points_multiplier: 0.95
     risk: high
     note: >-
-      Held out of Monday drills with what San Francisco called "tightness"; OC
-      Klay Kubiak said they are "just managing" him through soreness. He is one
-      of four 49ers backs currently hurt (Jordan James broken ribs, Kaelon Black
-      adductor, Isaac Guerendo pectoral/PUP). No structural injury reported, so
-      the cut is modest -- but at ADP ~7 he is live at our pick 6 and the
-      downside case is a season we have seen before.
-    source: "Yahoo Sports NFL camp injury tracker; 49ers camp reports, Aug 2026"
-    date: 2026-08-13
+      Rookie 1st-rounder (No. 20 overall, Eagles traded up for him) opposite
+      DeVonta Smith with A.J. Brown now in New England -- the opportunity is
+      real. But the hamstring issue flagged as a limiter is chronic, not a
+      one-off: it's the same injury that cost him June minicamp, kept him out
+      from Day 4 of camp (8/3) for "over two weeks," and he was still only
+      limited in the 8/18 joint practice with New England before returning to
+      full participation around 8/20-24. He says he's confident about being
+      ready for the opener, but a rookie with a recurring hamstring problem
+      losing this much practice time in his only training camp is a real risk,
+      not just noise. Small negative rather than larger because the team and
+      player both sound confident about Week 1.
+    source: "inquirer.com Eagles camp reports 2026-08-20 and 2026-08-24; nfl.com Eagles rookie WR update"
+    date: 2026-08-26
     expires: 2026-09-15
 
   - name: "Courtland Sutton"
     points_multiplier: 0.94
     risk: medium
     note: >-
-      Denver traded first-, third- and fourth-round picks to Miami for Jaylen
-      Waddle, who slots in opposite Sutton. Sutton is still listed first on the
-      unofficial depth chart, but Marvin Mims is also with the first team and
-      Sutton sat out three consecutive team periods -- unusual for a veteran this
-      early. Target share is going down even if the role title does not change.
-    source: "Denver Gazette unofficial depth chart 2026-08-12; SI/Mile High Huddle camp notes"
-    date: 2026-08-13
+      RE-VERIFIED 2026-08-26, KEEP as-is, narrative softened but conclusion
+      unchanged. Denver's first unofficial depth chart lists Sutton, Waddle,
+      Mims in that order at WR -- Sutton is still the nominal WR1. But Sean
+      Payton clarified the missed practices flagged on 8/13 were planned load
+      management ("our protocol"), not a lost camp battle, and Sutton was back
+      in full pads within days. That said, one analysis piece independently
+      frames 2026 as Sutton "entering his new role as the Broncos' WR2" behind
+      Waddle in target hierarchy even if the depth-chart title doesn't change.
+      Net: same conclusion (title stays, targets shift), less alarm than the
+      8/13 framing implied.
+    source: "Denver Gazette depth chart; Mile High Report Day 6 camp notes; clutchpoints Sean Payton clarity piece, Aug 2026"
+    date: 2026-08-26
 
-  - name: "Josh Jacobs"
-    points_multiplier: 0.95
+  - name: "Emeka Egbuka"
+    points_multiplier: 0.94
     risk: high
     note: >-
-      Out of practice from 2026-08-06 with a groin injury. The Athletic's Matt
-      Schneidman reports it is not believed to be concerning, but Matt LaFleur
-      said Jacobs will be out through at least the first week of preseason.
-      Soft-tissue injuries at RB recur; the cut is small because the reporting is
-      optimistic, and the risk band carries the rest.
-    source: "Matt Schneidman/The Athletic via Yahoo; LaFleur presser, 2026-08-06"
-    date: 2026-08-13
-    expires: 2026-09-20
+      Small move, wide band, because the sources split on the same toe injury:
+      FantasyPros on 8/13 called it a minor sprain and had him locked in as a
+      top-15 option, while the camp tracker has him "day-to-day, week-to-week"
+      with Week 1 unclear and Chris Godwin Jr. and Jalen McMillan positioned
+      to benefit. Bowen's breakout case (Evans gone, four 20-point rookie
+      games) is unaffected if he plays.
+    source: "Yahoo camp injury tracker; FantasyPros 8/13/26"
+    date: 2026-08-27
+    expires: 2026-09-13
 
-  - name: "Justin Jefferson"
-    points_multiplier: 0.96
-    risk: high
-    note: >-
-      Minnesota still has no named starting quarterback two weeks out. Kyler
-      Murray was acquired to compete with J.J. McCarthy and is the slight
-      favourite, but Jefferson himself says it is "still early... for any of us
-      to understand or know who's the number one guy". The talent is not in
-      question; the passing-game stability at ADP 12 is. Volatility band widened
-      rather than points slashed.
-    source: "Vikings.com camp video and Yahoo Sports/PurplePTSD, Jul-Aug 2026"
-    date: 2026-08-13
-    expires: 2026-09-15
-
-  - name: "Puka Nacua"
-    points_multiplier: 0.97
+  - name: "Keon Coleman"
+    points_multiplier: 0.94
     risk: medium
     note: >-
-      Left a joint practice with Dallas with a lower-body injury. Sources
-      conflict and the smaller adjustment wins: Ian Rapoport reported a minor
-      groin issue and soreness with the Rams pulling him precautionarily, while
-      one report characterised him as "week to week". Nothing structural has been
-      reported. Flag only, not a fade -- revisit if he misses preseason games.
-    source: "Rapoport via Yahoo Sports; SI Rams and BleacherReport, Aug 2026"
-    date: 2026-08-13
-    expires: 2026-09-08
+      Missed time with a sprained foot. The coaching staff downplayed any
+      long-term concern, so this is a small nudge and a wider band rather than
+      a fade.
+    source: "Footballguys preseason week 3 (Bills)"
+    date: 2026-08-27
+    expires: 2026-09-13
 
-# Players the agents believe are systematically mispriced by ESPN's ADP.
+  - name: "Aaron Jones Sr."
+    points_multiplier: 0.93
+    risk: medium
+    note: >-
+      New entry, mirrors the Jordan Mason move above -- same camp reporting
+      describes Mason gaining the edge in the same committee, so this is one
+      story split across two entries, not two independent findings. Jones
+      remains a co-starter on Minnesota's own depth chart and is not being
+      phased out, so the cut is small; it exists mainly so the board reflects
+      that Mason, not Jones, is the one whose helmet reporters describe moving
+      first with the starters.
+    source: "Same as Jordan Mason entry -- Vikings.com camp observations, Yahoo Sports, Heavy.com, Aug 2026"
+    date: 2026-08-26
+
+  - name: "Hunter Henry"
+    points_multiplier: 0.93
+    risk: medium
+    note: >-
+      New entry, small downgrade. New England re-signed Henry to a 2yr/$20M
+      extension (job security, good sign on its face), but the same camp
+      reporting notes he "has seen fewer first-team snaps than the
+      22-year-old" third-round rookie Eli Raridon through camp. At 31 and
+      already a deep TE5 on the board (ADP ~143), a real rookie snap challenge
+      is worth a small cut even against the extension news.
+    source: "Patriots.com Day 13 blogservations; ClutchPoints Patriots camp report, Aug 2026"
+    date: 2026-08-26
+
+  - name: "Travis Etienne Jr."
+    points_multiplier: 0.93
+    risk: medium
+    note: >-
+      Re-verified, unchanged. New Orleans' first unofficial depth chart (8/11)
+      still lists Etienne and Alvin Kamara as co-RB1s despite Etienne's
+      4yr/$52M deal to be the lead back -- Kamara (re-signed 1yr/$6M in July)
+      is handling third-down/passing work in camp while Etienne takes early
+      downs. In 0.5 PPR that passing-down split caps Etienne's ceiling more
+      than a pure carries split would. HC Kellen Moore's own framing is that
+      the two "fit together," i.e. a timeshare, not a workhorse. Same cut as
+      8/13 stands.
+    source: "Yahoo Sports Saints RB depth-chart report 8/11/2026; CBS Sports"
+    date: 2026-08-26
+
+  - name: "Travis Kelce"
+    points_multiplier: 0.93
+    risk: high
+    note: >-
+      New entry, downgrade. Two separate signals point the same direction. (1)
+      Kelce himself is tempering expectations: "We've got a lot of great
+      players on this offense. It's not just me" -- and camp coverage frames a
+      500-600-yard season as an acceptable outcome for him in 2026, with
+      volume flowing to Rice, Worthy and Kenneth Walker III instead. (2)
+      Rashee Rice, recovering from knee surgery, has been "the standout star
+      on the offense in camp" and has "seen the most targets from Mahomes" in
+      the reps that have happened. Layer on the Mahomes ACL/LCL situation
+      below -- less total offense to go around, and Kelce (turns 37 in
+      October) looks like the piece most likely to lose share of it. Risk set
+      to high because the QB uncertainty widens his range independently of
+      role.
+    source: "Yahoo Sports/Arrowhead Pride Kelce camp quotes, Aug 2026; SI.com Chiefs camp piece on Rice, Aug 2026"
+    date: 2026-08-26
+
+  - name: "Carnell Tate"
+    points_multiplier: 0.92
+    risk: high
+    note: >-
+      Holds the 8/26 avoid for a newly specific reason: Eisenberg is holding
+      him at WR34 because of Cam Ward's poor preseason showing. Yates still
+      lists him a sleeper on route-running pedigree, which is a talent claim
+      that the quarterback problem sits upstream of.
+    source: "CBS Eisenberg 8/17/26; ESPN sleepers/busts (Yates)"
+    date: 2026-08-27
+    expires: 2026-09-20
+
+  - name: "Christian McCaffrey"
+    points_multiplier: 0.92
+    risk: high
+    tier_shift: 1
+    note: >-
+      Holds the 8/26 avoid. Eisenberg moved him to the back of round 1 on a
+      week-long "tightness" plus age and touch concerns; Dopp fades him on a
+      450-touch prior season. FantasyPros takes the other side and still calls
+      him RB1 while "playing through". Our mock still hands him to us at pick
+      6 in ~9% of worlds and at pick 9 in ~19%, so the band matters more than
+      the point estimate.
+    source: "CBS Eisenberg 8/17/26; FantasyPros 8/13/26; ESPN sleepers/busts (Dopp)"
+    date: 2026-08-27
+    expires: 2026-09-13
+
+  - name: "Luther Burden III"
+    points_multiplier: 0.92
+    risk: medium
+    note: >-
+      Out for the remainder of the preseason with a groin strain, expected
+      ready for Week 1 but with a slower start. Relevant beyond his own line:
+      he is Martin Luther King Jr.'s keeper at an 11th, so this is a small
+      argument that the keeper is less of a steal than the round implies, and
+      it is the reason Rome Odunze and Colston Loveland move up.
+    source: "Footballguys preseason week 3 (Bears); FantasyPros 8/13/26"
+    date: 2026-08-27
+    expires: 2026-09-13
+
+  - name: "Mike Evans"
+    points_multiplier: 0.92
+    risk: high
+    note: >-
+      Genuinely contested, so the move is small and the risk is what carries
+      it. Four ESPN analysts call him a bust: age-33 season, nine games missed
+      last year, a career-low 12.1 PPG, and "age-33 wideouts" rarely
+      producing. Karabell and FantasyPros take the other side and say target
+      him in round 5. The tiebreak is the recurring quad/soft-tissue problem
+      now showing up in San Francisco, which limits games rather than per-game
+      production.
+    source: "ESPN sleepers/busts 2026; FantasyPros injuries to monitor 8/13/26"
+    date: 2026-08-27
+    expires: 2026-09-20
+
+  - name: "Sam LaPorta"
+    points_multiplier: 0.92
+    risk: high
+    note: >-
+      New entry. Hip injury (sustained in practice, not a recurrence of last
+      year's back/disk issue) is expected to cost him the rest of the
+      preseason; Dan Campbell said Detroit is "resting him... to let it calm
+      down" and, asked directly if it could linger into the Sept. 13 opener,
+      said he "doesn't know" but "feels like they'll be OK." That is a real
+      hedge from his own coach two-and-a-half weeks out, not a clean
+      clearance. LaPorta has no history with hip injuries specifically, which
+      is the one mitigating fact. Cut kept modest because Campbell's tone is
+      more cautious-optimistic than alarmed; risk high because the Week 1
+      language is explicitly non-committal.
+    source: "Detroit News and 4for4, quoting Dan Campbell, 2026-08-20"
+    date: 2026-08-26
+    expires: 2026-09-13
+
+  - name: "Ashton Jeanty"
+    points_multiplier: 0.9
+    risk: high
+    tier_shift: 1
+    note: >-
+      Holds the 8/26 avoid with a firmer date. Low-grade ankle sprain on 8/24,
+      Week 1 unclear with roughly three weeks to the opener, and rookie Mike
+      Washington Jr. looking strong behind him. Yates makes the opposing
+      breakout case on the improved Raiders infrastructure; it does not
+      survive an unclear Week 1 at an ADP of ~14.
+    source: "Yahoo camp injury tracker 8/24/26; ESPN sleepers/busts (Yates)"
+    date: 2026-08-27
+    expires: 2026-09-13
+
+  - name: "Patrick Mahomes"
+    points_multiplier: 0.9
+    risk: high
+    note: >-
+      Real, and large. Mahomes tore his ACL and LCL in a Dec. 15, 2025 game
+      vs. the Chargers and had surgery Dec. 16 -- season-ending at the time.
+      He has not missed a practice since being cleared for football activity
+      in July and says he feels "great" and is targeting Week 1 (Sept. 14 vs.
+      Denver), which lands just two days before the nine-month post-surgery
+      mark -- an aggressive but not unheard-of ACL timeline. He has not played
+      a single preseason snap, the first time in his career he will have
+      skipped every preseason game. The board already carries him at tier 9
+      (rank 247, ADP ~107, projected 217 pts) -- a startling discount for a
+      healthy Mahomes, so the market/model has already priced in a lot of
+      this. The incremental move here is modest and downward: even an on-time
+      return at the literal 9-month mark after a multi-ligament knee
+      reconstruction carries real risk of a week-to-week snap or mobility
+      restriction the model's generic "Questionable" flag doesn't capture.
+      This also depresses every KC pass catcher (see Kelce above); a WR/RB
+      scout should check Worthy, Rice and Walker III against the same fact.
+    source: "Bleacher Report, Yahoo Sports, Arrowhead Addict Mahomes injury trackers, Aug 2026"
+    date: 2026-08-26
+    expires: 2026-09-16
+
+  - name: "Puka Nacua"
+    points_multiplier: 0.9
+    risk: high
+    tier_shift: 1
+    note: >-
+      SUPERSEDES the 8/26 entry and is worse. The sources split, and the split
+      is ordered by date: FantasyPros on 8/13 called the groin mild soreness
+      and said "treat as healthy", while PFF's week 3 report on 8/27 has him
+      still out of practice with Week 1 unclear. Two weeks of "mild" that has
+      still produced no practice by the final preseason week is not mild. This
+      is load-bearing for us specifically -- he carries VORP 83 at ADP 5.2,
+      which makes him live at our pick 6, and the earlier conduct-review track
+      has not resolved either.
+    source: "PFF preseason week 3 status report 8/27/26; FantasyPros 8/13/26; ESPN camp notes"
+    date: 2026-08-27
+    expires: 2026-09-13
+
+  - name: "Terry McLaurin"
+    points_multiplier: 0.9
+    risk: medium
+    tier_shift: 1
+    note: >-
+      Stefon Diggs' arrival in Washington is "clearly a problem", with early
+      reports that Diggs is drawing plenty of attention from Jayden Daniels.
+      Eisenberg moved him below the round 5-6 range. Paired with the Diggs
+      upgrade above -- the same reallocation seen from both ends.
+    source: "CBS Eisenberg 8/17/26; Draft Sharks risers/fallers 8/14/26"
+    date: 2026-08-27
+    expires: 2026-09-20
+
+  - name: "Tucker Kraft"
+    points_multiplier: 0.9
+    risk: high
+    note: >-
+      Injury re-verified, not reversed. Torn ACL Nov 2, 2025; activated off
+      PUP 7/31 and eased back in, including a return to 11-on-11. Reporting
+      (Yahoo, Bolavip, late Aug 2026) says he is trending to play Week 1 vs.
+      Minnesota and wants a normal snap count, but also flags Green Bay's
+      medical staff has a track record of being conservative with returning
+      players, and a normal Week 1 snap count "seems highly unlikely." Board
+      already carries him as Questionable/tier 7; this adds a modest points
+      cut on top for a probable eased-in role even if he is active, and keeps
+      risk high for the ACL itself. Revisit once Week 1 usage is known.
+    source: "Yahoo Sports Packers camp reports (multiple), Bolavip, Aug 2026"
+    date: 2026-08-26
+    expires: 2026-09-15
+
+  - name: "Chuba Hubbard"
+    points_multiplier: 0.88
+    risk: medium
+    tier_shift: 1
+    note: >-
+      Hamstring strain with a history of hamstring issues; on track for Week 1
+      but into a committee with a healthy Jonathon Brooks, who took the
+      goal-line work in preseason week 3. Downgraded to RB3/flex by the
+      tracker and listed a bust by Clay.
+    source: "Yahoo camp tracker; ESPN sleepers/busts 2026"
+    date: 2026-08-27
+    expires: 2026-09-20
+
+  - name: "Jeremiyah Love"
+    points_multiplier: 0.88
+    risk: high
+    tier_shift: 1
+    note: >-
+      Confirmed by three sources and unchanged from the 8/26 number. The high
+      ankle sprain has no definite return timeline; the team is hopeful for
+      Week 1 at roughly four weeks of recovery. Eisenberg moved him from round
+      2 to round 3. Clay's breakout case -- third overall pick, elite speed,
+      three-down skill set -- is intact for the season and irrelevant to the
+      first month, which is what a draft-day price has to cover.
+    source: "Footballguys preseason week 3; CBS Eisenberg 8/17/26; Yahoo camp tracker"
+    date: 2026-08-27
+    expires: 2026-09-15
+
+  - name: "Harold Fannin Jr."
+    points_multiplier: 0.86
+    risk: high
+    tier_shift: 2
+    note: >-
+      The most consequential downgrade in this pass, because our own mock has
+      been handing him to us at picks 54 and 67. Four ESPN analysts
+      (Cockcroft, Dopp, Loza, Yates) independently list him a bust. The
+      substance behind it: he missed most of the offseason program recovering
+      from groin surgery and was only cleared in mid-July, costing him the
+      chemistry-building window; he failed to haul in his only target against
+      the Bears; and Deshaun Watson appears to be winning the Week 1 job over
+      Shedeur Sanders, with whom Fannin had the established rapport. The board
+      was pricing the Njoku vacancy without pricing any of this.
+    source: "ESPN sleepers/busts 2026; Browns beat reporting + preseason box score, August 2026"
+    date: 2026-08-27
+    expires: 2026-09-20
+
+  - name: "TreVeyon Henderson"
+    points_multiplier: 0.86
+    risk: medium
+    tier_shift: 1
+    note: >-
+      Three independent trackers agree: Rhamondre Stevenson has been the clear
+      lead back in camp, Henderson has been "inconsistent in training camp",
+      and he now has an ankle strain on top. Eisenberg dropped him below round
+      5. Field Yates separately lists him a bust on role competition.
+    source: "CBS Eisenberg 8/17/26; Yahoo camp tracker; Draft Sharks 8/14/26"
+    date: 2026-08-27
+    expires: 2026-09-20
+
+  - name: "Alec Pierce"
+    points_multiplier: 0.82
+    risk: high
+    tier_shift: 2
+    note: >-
+      Sources disagree and the more recent one is worse. FantasyPros on 8/13
+      called the ankle mild and had him "activated by Week 1"; PFF's week 3
+      report has him still not practicing following offseason surgery and a
+      PRP injection, with no return timeline, and Eisenberg dropped him from
+      round 6 to round 7+ for the same reason. When a "mild" injury has
+      produced zero practices by the final preseason week, the mild label is
+      the stale part.
+    source: "PFF preseason week 3 status report; CBS Eisenberg 8/17/26"
+    date: 2026-08-27
+    expires: 2026-09-13
+
+  - name: "Kyle Monangai"
+    points_multiplier: 0.8
+    risk: high
+    tier_shift: 2
+    note: >-
+      Hyperextended knee, expected to miss multiple weeks with Week 1
+      availability in doubt. Note the second-order effect, which is the
+      valuable half: this is what promotes D'Andre Swift.
+    source: "Yahoo camp tracker; Footballguys preseason week 3 (Bears)"
+    date: 2026-08-27
+    expires: 2026-09-13
+
+  - name: "Josh Jacobs"
+    points_multiplier: 0.78
+    risk: high
+    tier_shift: 2
+    note: >-
+      SUPERSEDES the 8/26 entry with the team's own words. Gutekunst said on
+      8/26 that Green Bay has "obviously been preparing" for a suspension and
+      is confident it can sustain one. No charges have been filed by the Brown
+      County DA as of 8/21 and no NFL ruling has issued, but the conduct
+      policy permits discipline independent of the criminal case and its
+      baseline for this category is six games. Schefter continues to report
+      discipline is live. The groin, which was the original flag, is the
+      smaller problem. Two ESPN analysts separately list him a bust on age and
+      workload -- 28 years old with 2,109 career touches and yards per carry
+      down to 4.0.
+    source: "Packers GM Gutekunst presser 8/26/26; NBC Sports 8/11 + 8/26; Yahoo 8/21/26"
+    date: 2026-08-27
+    expires: 2026-09-13
+
+  - name: "Rashod Bateman"
+    points_multiplier: 0.7
+    risk: high
+    tier_shift: 2
+    note: >-
+      Arrested on family violence charges stemming from June and facing a
+      potential six-game suspension despite strong preseason play. Same shape
+      as the Josh Jacobs situation and priced the same way -- the football is
+      fine, the availability is not.
+    source: "Footballguys preseason week 3 (Ravens)"
+    date: 2026-08-27
+    expires: 2026-09-20
+
+  - name: "Jordyn Tyson"
+    points_multiplier: 0.55
+    risk: high
+    tier_shift: 3
+    note: >-
+      Worse than the 8/26 read, not merely confirmed. Now reported as expected
+      to miss roughly two months with a possible IR stint to open the season
+      -- his second hamstring of a different nature. Eisenberg moved him to
+      round 10+. Keep the mirror of this: it is the reason Chris Olave moved
+      from avoid to target.
+    source: "Yahoo camp injury tracker; CBS Eisenberg 8/17/26"
+    date: 2026-08-27
+    expires: 2026-10-15
+
+# Players to actively pursue. Refreshed 2026-08-27 from the two-week article sweep.
 targets:
-  - "Jaxon Smith-Njigba"    # pick 6: highest-floor WR, and WR is this league's tightest position
-  - "Trey McBride"          # pick 19: safest way to beat the 76% late-TE decay
-  - "Breece Hall"           # picks 30/43: extended, featured, priced at ADP 38
-  - "Garrett Wilson"        # picks 43/54: healthy WR1 at an injured player's ADP
-  - "Ladd McConkey"         # picks 43/54: new OC, no Keenan Allen, alpha target
-  - "Tyler Warren"          # picks 43/54: Colts' top two 2025 WRs both unavailable
-  - "Jameson Williams"      # picks 54/67: two straight 1,000-yard years at ADP 67
-  - "D'Andre Swift"         # picks 54/67: model top-40 back at ADP 73, biggest gap on the board
-  - "DJ Moore"              # picks 67/78: Josh Allen's WR1 at ADP 71
-  - "Jordyn Tyson"          # picks 90+: WR2 reps now, first-round pedigree, ADP 98
+- "Jaxon Smith-Njigba" # still the one true WR1 on this board; route tree still expanding
+- "Chase Brown"        # Bengals OC moving him all over the formation -- points to a massive workload; our most common return at pick 19
+- "Trey McBride"       # held through a 4-analyst bust consensus: led the Cardinals in practice targets through preseason week 3, and this league decays late TEs 76%
+- "George Kittle"      # NEW: off PUP 8/25 ahead of schedule with a real Week 1 chance, and Pearsall's season-ending PCL concentrates the targets; ADP 92 has not caught up
+- "Colston Loveland"   # 'centerpiece of the Bears' passing attack'; Burden out for the preseason and DJ Moore gone to Buffalo
+- "Chris Olave"        # reversal reconfirmed independently -- Eisenberg riser explicitly on Tyson's hamstring, which has since worsened to two months
+- "D'Andre Swift"      # upgraded on a depth-chart event: Monangai hyperextended his knee and is in doubt for Week 1
+- "Javonte Williams"   # ripping off big runs in camp after a career year; our pick-30 return in ~60% of worlds
+- "Jameson Williams"   # Campbell has him 'stacking good days'; the 55% return on pick 54 the trade would send away
+- "Malik Nabers"       # practicing unrestricted as of 8/25 and on track for Week 1; our board still prices four pre-injury games
+- "Jordan Mason"       # 'running away with the starting job in Minnesota' -- a job-winner note the ADP of 139 has not priced
+- "Stefon Diggs"       # to Washington and drawing Daniels' attention; the mirror of the McLaurin downgrade
+- "Jonathon Brooks"    # up 13 spots past an injured Hubbard, with the goal-line score in preseason week 3
+- "Rome Odunze"        # clean top-receiver role with Burden out and Moore gone
+- "Tetairoa McMillan"  # has secured Carolina's top receiver spot; live at our pick 43
+- "Deebo Samuel Sr."   # Pearsall out for the year and Evans arriving hurt -- both vacate snaps he inherits
+- "MarShawn Lloyd"     # explicit lottery ticket: the Packers GM said on 8/26 they are preparing for a Jacobs suspension
+- "Garrett Wilson"     # clear WR1 with Geno Smith; the 8/17 absence was illness, not the knee
+- "Ladd McConkey"      # unchanged after re-verification
+- "DJ Moore"           # reunited with Joe Brady in Buffalo; downfield role shift
+- "Justin Jefferson"   # Kyler Murray named the Vikings' Week 1 starter 8/12, the day before the old fade was written
+- "Jadarian Price"     # Charbonnet still on PUP with the ACL; 'prime Dalvin Cook' burst comps out of Seattle camp
+- "Denzel Boston"      # named the Browns' starting X by OC Todd Monken -- a coaching decision, not camp buzz
+- "Rashid Shaheed"     # role competitor Jake Bobo lost for the season 8/21
+- "Wan'Dale Robinson"  # reunited with Daboll, penciled into the slot the offense is built around
+- "Daniel Jones"       # clean Achilles recovery, unquestioned QB1, priced near free
+- "Tyler Warren"       # held as a target but trimmed -- groin since 8/19 and the Colts are protecting Week 1
 
+# Players to let someone else take at their current price. Refreshed 2026-08-27.
 avoid:
-  - "Jeremiyah Love"        # ADP 19 for a committee rookie behind Allgeier -- our pick-19 trap
-  - "Chris Olave"           # contract hold-in, and the Saints drafted his replacement at No. 8
-  - "Christian McCaffrey"   # live at pick 6, managed soreness, 4 SF backs hurt
-  - "Justin Jefferson"      # no named QB two weeks out, at ADP 12
-  - "Travis Etienne Jr."    # priced as a workhorse, listed as a co-RB1 with Kamara
-  - "Josh Jacobs"           # groin, out through at least week 1 of preseason, at ADP 29
+- "Josh Jacobs"         # the Packers GM said 8/26 they are 'preparing' for a suspension; conduct-policy baseline for this category is six games
+- "Puka Nacua"          # PFF's 8/27 report still has him out of practice with Week 1 unclear -- and he is live at our pick 6
+- "Harold Fannin Jr."   # NEW and the costliest: 4-analyst bust consensus, groin surgery cost him the offseason, and Watson is winning the job over the QB he had rapport with
+- "Jordyn Tyson"        # worsened -- now ~2 months with a possible IR stint to open the season
+- "Ashton Jeanty"       # low-grade ankle 8/24 with Week 1 unclear and a rookie backup pushing
+- "Alec Pierce"         # 'mild' ankle that has produced zero practices by the final preseason week
+- "TreVeyon Henderson"  # three trackers agree Stevenson is the clear lead back; 'inconsistent in camp' plus an ankle strain
+- "Rashod Bateman"      # arrested on family violence charges, facing a possible six-game suspension
+- "Kyle Monangai"       # hyperextended knee, multiple weeks, Week 1 in doubt
+- "Chuba Hubbard"       # hamstring with a history of them, into a committee with a healthy Brooks
+- "Terry McLaurin"      # Diggs' arrival is 'clearly a problem'; dropped below the round 5-6 range
+- "Mike Evans"          # age-33 with a recurring quad; the bust case is about games missed, not per-game production
+- "Christian McCaffrey" # eased but not cleared; still live at our pick 6 and now at pick 9
+- "Patrick Mahomes"     # torn ACL, zero preseason snaps, targeting Week 1 at the nine-month mark
+- "Carnell Tate"        # held at WR34 because Cam Ward's preseason was poor -- the problem sits upstream of him
+- "Travis Kelce"        # downplaying his own role, Rice leading camp targets
+- "Hunter Henry"        # losing first-team reps to a rookie despite the extension
 
 # Free-text strategy memory the agents append to between runs.
 strategy_notes: |
@@ -468,3 +1373,394 @@ strategy_notes: |
      entries with `expires` (Nacua 9/8, Jacobs 9/20, McCaffrey/Love/Jefferson/
      Tyson 9/15, Olave 9/30) are all preseason-injury or hold-in calls that
      should be re-verified rather than trusted stale.
+
+  ## 2026-08-26 -- final-week preseason pass (draft in 3 days)
+
+  Parallel scouts re-verified every 2026-08-13 entry against the last two
+  weeks of preseason and extended coverage to the players the mock drafts
+  say are actually live at picks 6/19/30. Notes by scout group below.
+
+  ### group1
+
+  ## 2026-08-26 -- group1 top-of-board RB/WR re-verification (pick 6 + keeper focus)
+
+  Re-checked the 12 players live at pick 6: Jonathan Taylor, Bijan Robinson,
+  Jahmyr Gibbs, De'Von Achane, Amon-Ra St. Brown, Jaxon Smith-Njigba, Travis
+  Etienne Jr., Christian McCaffrey, Ashton Jeanty, Saquon Barkley, Derrick
+  Henry, James Cook III.
+
+  **Biggest finding: Ashton Jeanty's ankle sprain is genuinely new and
+  genuinely unresolved.** Happened 2026-08-23/24, three days before this pass
+  and after the 8/13 baseline. Sleeper's feed mislabels it "knee" -- ESPN/beat
+  reporting is specific that it's an ankle sprain, "more low than high," but
+  the team has given no timeline and a rookie is taking his first-team reps.
+  Flagging loudly: his Week 1 availability is a real open question at draft
+  time, not settled either way. Re-verify before the draft if any preseason
+  Week 3 news breaks (roster cutdown week).
+
+  **Christian McCaffrey update is mildly bullish vs. 8/13**, not bearish: the
+  absences are now explained as a planned ramp-up, and Schefter reports he
+  plays Week 1 barring a setback. Eased the cut from 0.94 to 0.96 but kept
+  `risk: high` -- his missed-games history means "questionable in August"
+  still carries real tail risk even with a plan behind it.
+
+  **Jahmyr Gibbs hamstring (8/12) is new information the 8/13 pass predates.**
+  Trending fine for Week 1 per Dan Campbell and Gibbs himself, so the cut is
+  small (0.97) with the risk band doing the real work given his hamstring
+  history.
+
+  **Confirmed clean, no adjustment written (dead ends):**
+  - *De'Von Achane* -- cleared for full camp off shoulder surgery, no
+    restrictions, thriving in camp per Miami beat and ESPN camp intel. Nothing
+    to move.
+  - *Amon-Ra St. Brown* -- dominant, clean camp (TD in the 8/7 scrimmage), no
+    injury flags, Lions' WR room called "best ever" under Dan Campbell.
+    Nothing to move.
+  - *Saquon Barkley* -- strong camp under new OC Sean Mannion (outside zone
+    scheme fits him), a minor Aug 13 foot/ankle tweak that did not keep him
+    off the field. Not worth an entry.
+  - *Derrick Henry* -- still the unquestioned lead back under new OC Declan
+    Doyle, no injury, no depth-chart threat. Confirms the 8/13 "checked, no
+    entry" call.
+  - *James Cook III* -- initial search results conflated his 2025 contract
+    hold-in/extension with this camp; cross-checked and confirmed that story
+    is a year old. For 2026 he has had full camp and preseason attendance with
+    no holdout. No adjustment needed.
+
+  **Existing entries re-verified and left materially unchanged:** Jaxon
+  Smith-Njigba (1.05/low, now the NFL's highest-paid WR, role still growing
+  not shrinking) and Travis Etienne Jr. (0.93/medium, Saints' 8/11 depth chart
+  still lists him and Kamara as co-RB1s with Kamara keeping passing-down work).
+
+  ### group2
+
+  ## 2026-08-26 -- mid/late-round RB pass (draft in 3 days, group 2 of a
+  parallel multi-agent scouting run; this file is staged, not the live
+  config -- see config/adjustments.yaml for what group 1 and others wrote)
+
+  Scope: the 18 RBs the draft-strategist flagged as live at picks 6/19/30/
+  43/54/67/78/90/... in mock drafts, specifically rounds 3-11. Verified every
+  player's current team against ESPN's board first -- several names on the
+  brief had changed teams or situations since 2026-08-13 and one (Kenneth
+  Walker III) looked wrong at first glance (ESPN has him at KC) but checked
+  out: he signed with Kansas City in free agency in March, it is not a
+  mislabel.
+
+  **The headline finding: Josh Jacobs' groin is not the story anymore, his
+  looming suspension is.** MarShawn Lloyd being the #1 trending Sleeper add
+  league-wide (152,721 adds) is not camp buzz -- Lloyd's own preseason usage
+  is modest. It's the market pricing a real chance Jacobs misses 6-8 games to
+  a personal-conduct suspension stemming from a May arrest (battery,
+  strangulation/suffocation, intimidation charges under investigation in
+  Brown County, WI). Schefter has said on record he expects the NFL to act
+  before Week 1; no decision as of 2026-08-26. Green Bay's own GM says the
+  team has prepared for the scenario. Priced both sides: Jacobs cut to 0.83
+  (from 0.95, since the groin itself has actually resolved -- he was full-go
+  with the starters 8/24), Lloyd bumped to 1.12 with a high risk band, capped
+  below a bigger number because reporting splits the Jacobs-out upside between
+  Lloyd and Chris Brooks rather than handing it cleanly to one back.
+
+  **Second-biggest finding: Seattle's backfield lead has genuinely changed
+  hands.** Zach Charbonnet (2025's early-down/committee lead) tore his ACL in
+  the playoffs, had Feb surgery, and is on PUP with a Week 1 return called
+  "unlikely" -- if still on PUP after cuts he must miss a minimum of 4 games.
+  He is not in ESPN's player pool at all (checked to rank 500, same dead end
+  the 2026-08-13 pass hit with Darren Waller), so no adjustment can touch him
+  directly. First-rounder Jadarian Price is the beneficiary and is trending
+  toward the lead role after clearing his own camp injury (leg soreness,
+  resolved by 8/18, full practice with the starters since). Bumped Price
+  1.13/tier_shift -1/high risk -- bounded because he's a rookie with his own
+  recent injury history and Charbonnet's eventual return is a real variable
+  for the second half of the season.
+
+  **Two committees genuinely tilted since 8/13, both sourced to specific camp
+  reporting rather than depth-chart formalities:**
+  - Minnesota: Jordan Mason is being described by multiple independent
+    outlets (Vikings.com's own camp notes included) as taking the edge over
+    Aaron Jones, not just splitting reps. Mason 1.10, Jones 0.93 -- same
+    underlying story, priced on both ends because they're this close on the
+    board already (rank 101 vs 112).
+  - Pittsburgh: Warren and Dowdle split the Week 2 preseason game almost
+    exactly evenly by snaps and touches; Warren keeps a "slight edge" that
+    reporting attributes specifically to third-down/passing-game work, worth
+    more in 0.5 PPR. Small moves on both (Warren +3%, Dowdle risk-only) --
+    this reads as a confirmed 50/50 timeshare, not a lead role settling out.
+
+  **Re-verified and reinforced from 2026-08-13 (kept the same direction,
+  updated the number):**
+  - D'Andre Swift: the Kyle Monangai threat that justified the original bump
+    has gotten more real, not less -- Monangai hyperextended his knee (Aug 17,
+    MRI-confirmed, no surgery) and is now reported at risk of missing the
+    Bears' opener, not just "notably absent" from camp. 1.08 -> 1.10.
+  - Kenneth Walker III: confirmed KC's clear lead back, now with more specific
+    signal than "signed to be the guy" -- taking receiving-game reps in
+    Mahomes' top-group practice sessions, and the presumed early-down
+    competition (Isiah Pacheco) is gone (now Detroit). 1.03 -> 1.05. Flagged
+    but not priced: a minor foot issue kept him out of one late-August
+    practice, day-to-day.
+
+  **Reversed in part from 2026-08-13:**
+  - Breece Hall: the extension/lead-role thesis still holds, but a fresh
+    groin strain (Aug 17, out 2-3 weeks per Aaron Glenn, no more preseason
+    reps) cancels the earlier +5%. Team's own line is that he plays Week 1, so
+    the risk band absorbs the uncertainty rather than a deeper points cut.
+    1.05 -> 1.00, risk medium -> high.
+
+  **Checked, no entry written (confirmed, unchanged from what the projection
+  already knows):**
+  - Kyren Williams (LAR) -- still the clear bell-cow; Blake Corum/Jarquez
+    Hunter chatter is the same complementary-role story as 8/13, nothing that
+    threatens his touches.
+  - Javonte Williams (DAL) -- Cowboys' first depth chart confirms him RB1
+    over Jaydon Blue, no change.
+  - Tony Pollard (TEN) -- steady, guaranteed roster spot, minor sore-foot
+    absence for one practice. No threat to the workhorse role.
+  - Kenny Gainwell (TB) -- the "1A/1B" framing with Bucky Irving is old news
+    (Bowles said it at the NFL annual meeting in March); nothing from August
+    camp changes the passing-down-back role the projection already prices him
+    for.
+  - Chuba Hubbard / Jonathon Brooks (CAR) -- Hubbard's hamstring (week-to-
+    week as of 8/13) is now reported "ahead of schedule" (Canales, 8/24, 20mph
+    in rehab) and the team is confident he's back for the Sept 13 opener. The
+    committee opportunity for Brooks this created is a preseason-only window,
+    not a season-long change -- no entry.
+  - J.K. Dobbins (DEN) -- real three-way timeshare with RJ Harvey and Jonah
+    Coleman, unchanged from what the projection assumes. Wrote a risk-only
+    flag for his recurring soft-tissue injury pattern rather than a points
+    move.
+
+  **Open items for a human / next pass.**
+  1. Josh Jacobs' suspension decision is the single highest-leverage unknown
+     in this file -- if the NFL rules before the draft (8/29) or before Week 1
+     (9/9), both the Jacobs and Lloyd numbers need a real re-price, not a
+     tweak. Check ESPN/NFL.com news same-day as the draft.
+  2. Zach Charbonnet is still absent from ESPN's player pool entirely (500+
+     checked) -- if he appears before the draft, he is a real ACL/PUP
+     question mark rather than a must-avoid, and Jadarian Price's number
+     should come down somewhat once there's a name to split value with.
+  3. Chris Brooks (GB, RB2 on the Packers' internal depth chart, not on our
+     scouting list) is the other real beneficiary of a Jacobs suspension
+     alongside Lloyd -- worth a look if the suspension is announced.
+
+  ### group3
+
+  ## 2026-08-26 -- WR re-verification pass, group 3 (final preseason week)
+
+  Re-verified all nine existing WR entries on this list against the last two
+  weeks of camp/preseason and found two full reversals, one meaningful
+  downgrade, several reaffirmations, and four new entries. Baseline pulled from
+  `ffh board --json --top 200` and `ffh news injuries --json` before researching
+  (both dated 2026-08-26).
+
+  **Reversal 1 -- Justin Jefferson.** The 8/13 downgrade was priced entirely on
+  "no named starting QB." Kevin O'Connell named Kyler Murray the Week 1 starter
+  on 2026-08-12 (the day after the original research pass, so it was already
+  stale on arrival). Moved from 0.96/high risk back to 1.03/medium risk, not a
+  full reversal to neutral because of a mild hamstring strain layered on top.
+
+  **Reversal 2 -- Chris Olave.** Both premises behind the 8/13 downgrade
+  (contract hold-in, and Jordyn Tyson eating into targets) are gone: Olave
+  signed a $132M extension 7/30 and is a full practice participant, and Tyson
+  tore his hamstring 8/13 and is expected out roughly two months. Moved from
+  0.90/tier_shift +1/high risk to 1.10/tier_shift -1/medium risk -- a full
+  swing from fade to target. This is the single biggest correction in this
+  pass; if a human is skimming, read this one first.
+
+  **Meaningful downgrade -- Puka Nacua.** The 8/13 entry treated his injury as
+  a minor, resolving flag. It didn't resolve: he's missed practice for close
+  to two weeks with psoas soreness (out from 8/11 through at least 8/24), and
+  separately -- not mentioned in the 8/13 entry at all -- Adam Schefter reported
+  the NFL is reviewing him for a possible Personal Conduct Policy suspension
+  tied to an ongoing civil case (alleged biting and an antisemitic remark). No
+  ruling as of 8/15, and the league typically waits for the legal process,
+  which could run past Week 1. Moved 0.97 -> 0.90 with risk raised to high.
+  This is the loudest flag in this pass: genuine Week 1 availability doubt on
+  TWO independent tracks (soft-tissue recovery timeline AND unresolved league
+  discipline), and it will not fully resolve before Saturday's draft.
+
+  **New entries.** Ja'Marr Chase (Questionable/knee) -- reassuring reporting,
+  hyperextension, expected fine, risk pulled down rather than points moved.
+  Malik Nabers -- the model's projection (rank ~154) is running well behind
+  ADP (33.87) because it's still anchored on 4 games in 2025; recovery news
+  (off PUP, live 11-on-11 reps, "felt good," tracking Week 1) argues the ADP
+  is closer to right, so this is a rare case of trusting the market over a
+  stale-data projection -- capped at 1.15/high risk rather than fully closing
+  the gap, because he's still shaking off literal rust (drop, false start) on
+  a twice-operated knee. DeVonta Smith -- clean No. 1 role now that A.J. Brown
+  is in New England, offset by a hamstring that only cleared 8/24. Jaylen
+  Waddle -- confirmed real trade to Denver (not stale), minor leg injury fully
+  resolved, capped because he splits the room with Sutton rather than clearly
+  leading it.
+
+  **Reaffirmed, no change:** A.J. Brown (nudged +2 points, continued positive
+  camp chemistry with Maye), Ladd McConkey, Garrett Wilson (one illness-related
+  absence, not a knee recurrence), DJ Moore, Tetairoa McMillan (Waller behind
+  schedule but Coker now healthy -- offsetting, net unchanged), Rome Odunze
+  (nudged +2 points -- foot fully resolved and Chicago is scheming specifically
+  to his contested-catch strength, not just handing him vacated targets).
+
+  **Checked, no entry written (dead ends).** Tee Higgins -- Cincinnati is
+  managing his camp reps to avoid soft-tissue injury, same as noted 8/13, no
+  new injury and no depth-chart change; the 2025 line the projection sees is
+  still the right baseline. Davante Adams -- standard veteran load management
+  in a confirmed clear Rams WR2 role behind Nacua; no injury, no camp signal
+  worth pricing. (Note: if Nacua's psoas/suspension situation costs him real
+  games, Adams' role could improve, but nothing concrete enough to price yet --
+  revisit if Nacua's status firms up before the draft.)
+
+  **Data-quality flag for whoever reads this next.** Several web searches for
+  Rams-specific articles (Nacua, Adams) returned stale cached content dated
+  2024 or referencing wrong-season game weeks (Week 18, Wild Card round,
+  Jaguars/Lions Week 1 opponents that don't match). Cross-checked against
+  multiple independently-dated sources before writing anything from those; the
+  entries above only use claims that showed up consistently across sources
+  with 2026 dates attached. Worth the same caution on the next pass.
+
+  **Open items for a human, specific to this list.**
+  1. Puka Nacua's suspension question is genuinely unresolved and will very
+     likely still be unresolved at Saturday's draft (8/29). If he goes early
+     (our pick range is 6/19/30), this is a real live risk at the top of the
+     board, not a rounding error.
+  2. Malik Nabers' Week 1 status has conflicting headlines in circulation --
+     one outlet's headline said "helping his chances of playing Week 2," while
+     the body text and every other outlet checked says Week 1 (Sept 13 vs.
+     Dallas) is the target "barring a setback." Treated the body-text
+     consensus as authoritative; flag if a fresher report surfaces before the
+     draft.
+  3. Chris Olave's positive swing depends on Jordyn Tyson's ~2-month absence
+     holding. Set the expiry at 9/15 to force a re-check once Tyson is closer
+     to a return.
+
+  ### group4
+
+  ## 2026-08-26 -- group 4 (mid/late-round WR) scouting pass, final week of preseason
+
+  **Best three late-round WR values found, in order:**
+  1. **Denzel Boston (CLE, ADP ~166)** -- named the Browns' starting outside
+     receiver by OC Todd Monken. That's a coaching decision, not a vibe, and
+     it's happening at pick-165 pricing.
+  2. **Rashid Shaheed (SEA, ADP ~155)** -- the exact competitor for his
+     possession/slot role, Jake Bobo, went down with a season-ending knee
+     injury on 8/21, five days before this research pass. Very fresh, very
+     clean signal.
+  3. **Wan'Dale Robinson (TEN, ADP ~114)** -- reunited with his old Giants OC
+     Brian Daboll, specifically penciled into the slot role Daboll's offense
+     is built around, and described by a beat outlet as ending the offseason
+     with more camp momentum than anyone else in a crowded Titans WR room.
+
+  **Biggest correction in this pass: Jordyn Tyson.** The 2026-08-13 entry
+  (+10%, "ramped up sharply... while Chris Olave sits out") was built on a
+  premise that reversed itself twice over: Olave signed his extension and
+  ended the holdout, and Tyson himself suffered a hamstring strain on 8/14
+  that is expected to cost him ~8 weeks (Week 4-6 return at earliest, and
+  it's reportedly his fourth hamstring injury in four years). ESPN's own
+  injury field already carries him DOUBTFUL and the board has crushed his
+  projection to rank 399 independent of any adjustment. **Flag for whoever
+  owns the Chris Olave entry:** the existing Olave downgrade (0.90, "holding
+  in over a contract extension... Tyson is building chemistry with Tyler
+  Shough") is now built on the same reversed premise and should be revisited
+  -- Olave signed a 4yr/$132M extension and is healthy, and his direct
+  rookie competitor is now out until at least Week 4-6. That entry is outside
+  this group's assigned player list so it wasn't touched here.
+
+  **Dead ends checked, no adjustment written:**
+  - *Michael Wilson (ARI)* -- had a real 2025 breakout (1,000 yards) while
+    Marvin Harrison Jr. was banged up, but that's already-known context
+    baked into his 2025 stat line, not new information. The only camp items
+    found in the last two weeks are a "no extension imminent" contract note
+    and an undisclosed-injury sideline day in early August with no further
+    updates -- nothing that moves the number either way.
+  - *Romeo Doubs (NE)* -- checked given the AJ Brown trade, but that trade
+    closed back in ~June 2026 and the board already reflects it (depth
+    chart #2, ADP 151, projected as a possible "may struggle to reach top-30
+    in targets" complementary piece per ESPN fantasy analysis). Market has
+    already repriced this; no edge left to add.
+  - *Devaughn Vele / Barion Brown (NO)* -- not on this group's player list,
+    but flagged because both are heavy trending adds. The mechanism is
+    simple: Jordyn Tyson's hamstring injury opened WR2/3 reps behind a now
+    fully-healthy, extended Chris Olave. Vele has taken the WR3 rep and sits
+    ahead of Brown on the unofficial depth chart. Worth a look for whichever
+    group covers the Saints receiver room, or as free-agent/waiver targets --
+    outside this group's assigned list so no adjustment was written.
+
+  ### group5
+
+  ## 2026-08-26 -- TE/QB scouting pass (group5), draft 3 days out
+
+  Re-verified the three existing TE entries dated 2026-08-13 (McBride,
+  Warren, Loveland) against the final two weeks of preseason reporting and
+  Sleeper's current injury feed. Verdict: kept McBride's thesis unchanged
+  (points untouched, risk stays low), kept Warren's thesis unchanged but
+  layered in his groin/abductor strain (minor, "no worries for Week 1" per
+  Rapoport, expires 9/10), and revised Loveland UP (1.07 -> 1.10) on
+  stronger fresh camp reporting ("un-guardable," 10+ targets/game down the
+  stretch of 2025). None reversed.
+
+  **Verdict 1 -- is any TE worth taking before round 5 this year?** Yes,
+  unchanged from the 8/13 pass: McBride and Bowers are the two TEs whose
+  health/role reporting is clean enough to trust at cost, and Loveland's
+  camp buzz has only gotten louder. Given this league's measured 76% late-TE
+  decay, McBride/Bowers/Loveland remain a defensible earlier-than-median
+  pick (median first TE here is round 6). Below that tier, avoid paying up:
+  Kraft and Kittle are both real Week-1-track injuries with legitimate
+  eased-in-snap-count risk (ACL and Achilles respectively), LaPorta's hip
+  issue got his coach hedging on the record 2.5 weeks out, and Kelce is
+  himself downplaying his 2026 target share behind Rice/Worthy/Walker.
+  Ferguson and Waller are both interesting very-late darts, not plans.
+
+  **Verdict 2 -- is the Mahomes situation real, and what does it do to the
+  QB board?** Real: torn ACL+LCL, surgery Dec. 16, 2025, zero preseason
+  reps (a first for him), targeting the Sept. 14 opener at almost exactly
+  the 9-month mark. But the board had already priced him down hard before
+  this pass (tier 9, rank 247, ADP ~107) -- more than a generic
+  "Questionable" tag would explain, so most of the repricing already
+  happened somewhere upstream. The incremental move here is a modest
+  further cut (0.90x) plus a high risk band, not a collapse. Net effect on
+  the QB board: this makes Daniel Jones -- QB1 in a receiver room that lost
+  its top two 2025 targets, coming back clean from his own major injury, at
+  a near-free ADP ~158 -- a better source of very-late QB value than
+  anything KC-adjacent. It also means every KC pass-catcher (Kelce here;
+  Worthy/Rice/Walker III are outside this scout's TE/QB scope) should be
+  checked against the same fact by whichever scout owns them.
+
+  **QBs checked, no adjustment written (dead ends):**
+  - *Josh Allen* -- fully recovered from a Week 16 2025 foot fracture/
+    surgery, not on the injury report; being rested from preseason games is
+    normal veteran management, not a health flag. Board already has him
+    QB1/tier 1 (rank 18); no delta to price.
+  - *Matthew Stafford* -- "sharp," strong chemistry with Adams, on a managed
+    veteran practice schedule (rest days built into camp). Nothing concrete
+    enough to move a bounded number; ADP ~80 already looks fair for a
+    38-year-old starter.
+  - *Jordan Love* -- mixed camp (3 INTs in one practice, including one
+    underthrown out route picked off), real OL questions (LT/G spots still
+    unsettled), balanced against Matthew Golden flashes and general
+    optimism. No clear signal either direction.
+  - *Trevor Lawrence* -- "best group of weapons of his career," offense
+    "ahead of last year," but this is generic camp-optimism language, not a
+    specific personnel or health fact, and 4 O-line starters have been out
+    of practice. Left alone.
+  - *Baker Mayfield* -- new OC (Zac Robinson) installing a new offense,
+    reportedly going well; unresolved contract extension is a business
+    story, not a performance one. No move.
+  - *Brock Purdy* -- signed a 5yr/$265M extension (job security only) and
+    camp coverage is uniformly positive but vague ("about as good as it
+    gets"). No specific fact to price.
+  - *Caleb Williams* -- "up-and-down," "nondescript," "unremarkable"
+    preseason debut per the Chicago Sun-Times as of 8/26; coach Ben Johnson
+    says he's "happy" with progress but that's the standard PR line. Nothing
+    alarming, nothing bullish enough to move. Board already has him tier 4.
+
+  **Open items for a human / next pass.**
+  1. Mahomes and Kraft/Kittle/LaPorta all carry `expires` around Week 1
+     (9/5-9/16). Re-run this pass after the season opens; several of these
+     entries should convert from "questionable" hedges into confirmed
+     either-way facts within two weeks.
+  2. Kelce's downgrade assumes Rice/Worthy hold their camp-usage edge once
+     Mahomes is (if) back; if Mahomes' Week 1 snap count is limited, the
+     whole KC passing distribution could look different again. Whoever
+     scouts KC's WRs next should reconcile against this Kelce note rather
+     than write a conflicting one.
+  3. Terrance Ferguson's 8/25 "pulled to work off to the side" note is
+     unresolved as of this writing -- McVay was expected to comment after
+     practice. Short expiry (9/5) is deliberate; re-check before trusting.

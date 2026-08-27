@@ -218,3 +218,76 @@ arithmetic, then undid it and confirmed state restored. Works.
 **Open:** ten undeclared keepers. The 26 research entries were written
 2026-08-13, ~16 days before the draft — camp injury calls that old must be
 re-verified in the final 48 hours. `ffh prep` now flags them by age.
+
+---
+
+## 2026-08-27 — article sweep, and two model bugs it exposed
+
+Draft is 2026-08-29 19:00 ET. Full data refresh first: cache cleared, `ffh prep`,
+`ffh research run` (calibration regenerated — noise now `5.65 + 0.1612 * pick`,
+measured on 766 picks).
+
+### The sweep
+
+Two weeks of coverage (8/13–8/27) across ESPN, Yahoo, CBS/Eisenberg, PFF,
+FantasyPros, Footballguys, Draft Sharks, NBC and team beats → 37 adjustments,
+13 new players and 24 revisions, all dated, sourced and expiring. Targets to 27,
+avoid to 17. Written up in `research/2026-08-27-article-sweep.md`.
+
+Biggest single correction: **Harold Fannin Jr. TE47 → TE85**. Our mock had been
+handing him to us at picks 54 and 67; he missed the offseason to groin surgery,
+was cleared only mid-July, and Watson is beating out the QB he had rapport with.
+Mirror of it: **George Kittle TE86 → TE55**, off PUP 8/25 ahead of schedule with
+Pearsall out for the year. The pick-54 slot swapped occupants cleanly.
+
+Also: **Puka Nacua got worse** (PFF 8/27 — still not practising, Week 1 unclear)
+and he is live at our pick 6. **Josh Jacobs** — Packers GM said 8/26 they are
+"preparing" for a suspension. **Jahmyr Gibbs is holding in** and was held out of
+the preseason opener.
+
+### Two bugs
+
+**1. `_risk_sign` was a step function at replacement level.** Half the sweep
+came out backwards — Jordan Mason marked *up* 12% fell 46 ranks; McLaurin marked
+*down* 10% rose 27. `1.0 if vorp > 0 else 0.25` quadrupled the volatility charge
+the instant a player crossed zero, a ~14-point discontinuity. Most of the board
+sits within a few points of replacement, so the cliff was reversing the sign of
+real research at scale. Replaced with a logistic ramp over ±25 points.
+`test_a_better_projection_never_lowers_board_value` was confirmed to fail
+against the old code before the fix landed.
+
+**2. Three bugs in `simulate.py`, found via a pick-cost curve that inverted**
+(a 13th-rounder priced above an 8th). K and D/ST are mandatory *starting* slots
+but were drafted in only 17%/42% of runs; the `0.15 * stdev` bench bonus was
+ungated and bought 2.7 QBs a draft in a one-QB league; and the candidate window
+was truncated before it was filtered. Fixing them cut the standard error 5x
+(2.5 → 0.5) and made the curve monotonic. The measured result — **picks after
+round 5 are worth ~nothing to a starting lineup** — is now trustworthy and is
+the most reusable number we have for in-season trades.
+
+### Pick ownership
+
+`DraftState.my_pick_numbers()` derived our picks from our draft *slot* by snake
+math, so any traded pick silently mismeasured every survival probability for the
+whole draft. Now read from `DraftMeta.pick_owner` off every ESPN schedule row.
+It proved itself within hours: ESPN now shows **12 picks have changed hands, four
+of them ours** — we swapped R7/R8 with The Juice is in WWE boy and pick at 76
+and 93, not 78 and 91.
+
+### The trade
+
+Give R2 (19) + R5 (54), get R1 (9) + R9 (99). **Counter to keep pick 54.**
+As offered +4.6 ± 0.8 VORP pts (55% of worlds); keeping 54 and sending any late
+pick instead, +16.6 ± 0.9 (72%), with the independent historical value curve
+agreeing at +20.0. Verdict unchanged before and after the sweep.
+`research/2026-08-26-trade-eval.md`.
+
+### New tooling
+
+`ffh draft trade --give/--get` prices a pick trade two independent ways.
+`ffh draft plan --build` precomputes 1500 drafts into
+`research/draft-day-plan.json`; `--at <pick>` filters it by who is actually gone
+and ranks the rest in **0.02 ms**, so draft-day advice is a lookup rather than a
+simulation. `ffh draft recommend` measured at 2.0s, fast enough on the clock.
+
+**Open:** `research/draft-plan.md` still needs rebuilding against the swept board.

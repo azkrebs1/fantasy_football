@@ -15,34 +15,76 @@
 #
 # `team` should match the ESPN team name -- run `uv run ffh league teams` once
 # the league is connected to get the exact names and ids.
+#
+# NOTE (2026-08-26): several teams renamed since 2026-08-14. "ChatGPT" is now
+# "hAberZ" (id 11, us) and "Doctor Eleven" is now "Martin Luther King Jr."
+# (id 4). Names are matched case- and whitespace-insensitively, but keep them
+# in sync with `ffh league teams` anyway.
 
 teams:
-  # --- TODO: which team is yours? Set is_me: true on it. -------------------
-  - team: ChatGPT                    # TODO your ESPN team name
+  - team: hAberZ                     # id 11, slot 6 -- us
     is_me: true
-    keeps: []
+    keeps:
+      - player: Travis Etienne Jr.
+        drafted_round: 10         # -> costs an 8th (pick 91)
+        years_kept: 0
+        note: >
+          Confirmed by the user 2026-08-26. ESPN has our round-8 pick (overall
+          91) reserved for a keeper, so a keeper was already declared on our
+          side; this records which player. Three players on the roster carry a
+          round-8 cost -- Etienne (drafted R10), Chris Godwin Jr. (drafted R10)
+          and Zach Ertz (undrafted) -- and `ffh draft forecast-keepers` puts
+          Etienne at 0.98 with by far the largest surplus. Recording him takes
+          him off our draftable board and stops the live engine recommending a
+          player we already own.
 
-  # --- Declared so far (2026-08-13) ---------------------------------------
-  # Both of these were reported without a team. Move each entry under the
-  # right team block once known -- the draft simulator needs to know WHO is
-  # holding a player to model the pool correctly, not just that they're gone.
-  - team: Cock and ball Torture    # TODO
+  # --- Declared: confirmed against ESPN's reserved keeper picks -------------
+  - team: Lickin' Pickens            # id 5, slot 11
+    keeps:
+      - player: George Pickens
+        drafted_round: 5          # -> costs a 3rd
+        years_kept: 0
+        note: >
+          Declared 2026-08-26. Cross-checks clean: league history has him going
+          in round 5 of the 2025 draft, and ESPN has this team's round-3 pick
+          (overall 35) reserved for a keeper.
+
+  - team: Martin Luther King Jr.     # id 4, slot 3  (formerly "Doctor Eleven")
+    keeps:
+      - player: Luther Burden III
+        drafted_round: 13         # round 13 of the 2025 draft -- but see below
+        cost_round: 11            # PINNED. Do not remove. Reason below.
+        years_kept: 0
+        note: >
+          Declared 2026-08-26 at an 11th, and league history agrees: he went in
+          round 13 of the 2025 draft, which back-solves to the 11th exactly.
+          THE TRAP: this team did not draft him. ESPN has him as acq=ADD on
+          2025-11-12 off waivers, so ESPN's own `keeperValue` for him is 0
+          rather than 13. If anyone "corrects" drafted_round to null to match
+          ESPN, `undrafted_keeper_round: 10` minus the 2-round penalty prices
+          him at an 8th -- three rounds too cheap, and it would hand this team
+          a phantom 11th-round pick in every simulation. `cost_round: 11` pins
+          the reported truth so neither reading can drift.
+          ESPN has NOT yet reserved this team's round-11 pick, so the
+          declaration is ahead of the site -- re-check `ffh draft order` before
+          the draft.
+
+  - team: Cock and ball Torture      # id 7, slot 9
     keeps:
       - player: Quinshon Judkins
         drafted_round: 11         # -> costs a 9th
         years_kept: 0
-        note: "declared keeper"
+        note: "declared keeper; ESPN has their R9 pick (overall 105) reserved"
 
-  - team: The Juice is in WWE boy
+  - team: The Juice is in WWE boy    # id 1, slot 4
     keeps:
       - player: Cam Skattebo
         drafted_round: 9          # -> costs a 7th
         years_kept: 0
         note: >
           Reported as "skat" costing a 7th, which back-solves to a 9th-round
-          pick last season. Confirm the full name; if it doesn't match ESPN's
-          spelling, ffh will report the player as not found rather than
-          silently mispricing the board.
+          pick last season. ESPN has their R7 pick (overall 76) reserved, which
+          confirms the round. Spelling matches ESPN's player pool.
 
 # ---------------------------------------------------------------------------
 # Notes for the agents (free text -- read into research context)
@@ -54,7 +96,13 @@ notes: |
 
   Keeper cost is two rounds earlier than the round drafted.
 
-  As of 2026-08-13 only two keepers have been declared league-wide. Until the
-  rest come in, the draft board is optimistic: it assumes players who will
-  actually be kept are still available. Re-run `/draft-prep` as declarations
-  arrive.
+  As of 2026-08-26, four keepers are recorded here and ESPN has four picks
+  reserved (R3 Lickin' Pickens, R7 The Juice is in WWE boy, R8 hAberZ, R9 Cock
+  and ball Torture). Those two sets do NOT line up: our own R8 is reserved but
+  unrecorded, and Martin Luther King Jr.'s R11 is recorded but not yet reserved
+  on ESPN. Both are expected to resolve before the 2026-08-29 draft.
+
+  Seven teams remain undeclared, so the board is still optimistic -- it assumes
+  players who will actually be kept are available. `ffh draft scenarios` samples
+  over that uncertainty; prefer it to a single-world board this close to the
+  draft. Re-run `/draft-prep` as declarations arrive.
