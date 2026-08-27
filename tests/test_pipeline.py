@@ -738,3 +738,93 @@ def test_a_better_projection_never_lowers_board_value():
     assert _risk_sign(-500) == pytest.approx(0.25, abs=0.01), "floor preserved"
     assert _risk_sign(500) == pytest.approx(1.0, abs=0.01), "ceiling preserved"
 
+
+# --- preseason usage --------------------------------------------------------
+def _fake_preseason(monkeypatch, lines, slots):
+    """Point the study at synthetic data. Never touches the network."""
+    from ffh.history import preseason_study as ps
+
+    monkeypatch.setattr(ps, "preseason_lines", lambda config=None: lines)
+    monkeypatch.setattr(ps, "depth_chart", lambda config=None: slots)
+
+
+def test_preseason_sleepers_require_a_path_not_just_carries(board, monkeypatch):
+    """Ranking on preseason volume alone returns fourth-string running backs.
+
+    Teams hand the ball off in the fourth quarter of August games, so raw
+    carries measure garbage time rather than intent -- the first version of
+    this study put a team's fifth back at the top of the list on 18
+    opportunities a game. A depth-chart slot is therefore a hard filter, not a
+    bonus: with nobody to pass, a player is not a sleeper at any volume.
+    """
+    from ffh.history.preseason_study import find_sleepers
+    from ffh.sources.preseason import DepthSlot, PreseasonLine
+
+    ranked = sorted(board.players, key=lambda p: p.vorp, reverse=True)
+    buried, promoted = ranked[-2], ranked[-1]
+
+    lines = {
+        int(buried.id): PreseasonLine(
+            player_id=int(buried.id), name=buried.name, games=3,
+            carries=45, targets=6),          # huge volume, no path
+        int(promoted.id): PreseasonLine(
+            player_id=int(promoted.id), name=promoted.name, games=3,
+            carries=14, targets=7),          # modest volume, real path
+    }
+    slots = {
+        int(buried.id): DepthSlot(
+            player_id=int(buried.id), name=buried.name, team="X",
+            position=buried.position, rank=5),
+        int(promoted.id): DepthSlot(
+            player_id=int(promoted.id), name=promoted.name, team="X",
+            position=promoted.position, rank=2, rank_prior=4),
+    }
+    _fake_preseason(monkeypatch, lines, slots)
+
+    names = [s.player.name for s in find_sleepers(board, limit=10)]
+    assert promoted.name in names, "a depth-chart climber with real volume must rank"
+    assert buried.name not in names, (
+        "a fifth-stringer must not rank on garbage-time volume alone"
+    )
+
+
+def test_preseason_never_feeds_projections(board, monkeypatch):
+    """Preseason production must not move `blended_points`.
+
+    Starters take ten snaps against second-string defenses; letting that reach
+    a projection would do more harm than the signal is worth. The study is a
+    report, and anything acted on goes through `config/adjustments.yaml` with a
+    source like any other scouting note.
+    """
+    from ffh.history.preseason_study import find_sleepers
+    from ffh.sources.preseason import DepthSlot, PreseasonLine
+
+    target = sorted(board.players, key=lambda p: p.vorp, reverse=True)[-1]
+    before = (target.blended_points, target.vorp)
+
+    _fake_preseason(
+        monkeypatch,
+        {int(target.id): PreseasonLine(
+            player_id=int(target.id), name=target.name, games=3,
+            carries=60, targets=20, tds=9)},
+        {int(target.id): DepthSlot(
+            player_id=int(target.id), name=target.name, team="X",
+            position=target.position, rank=1)},
+    )
+    find_sleepers(board, limit=10)
+
+    assert (target.blended_points, target.vorp) == before, (
+        "the preseason study mutated the board"
+    )
+
+
+def test_depth_slot_climb_reads_the_right_direction():
+    from ffh.sources.preseason import DepthSlot
+
+    def slot(rank, prior):
+        return DepthSlot(player_id=1, name="x", team="X", position="RB",
+                         rank=rank, rank_prior=prior)
+
+    assert slot(2, 4).climb == 2, "RB4 -> RB2 is a climb of two"
+    assert slot(3, 1).climb == -2, "RB1 -> RB3 is a fall of two"
+    assert slot(2, None).climb == 0, "no prior snapshot is not movement"

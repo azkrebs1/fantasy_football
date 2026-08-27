@@ -46,6 +46,7 @@ def _force_utf8_stdio() -> None:
 _force_utf8_stdio()
 console = Console()
 logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
+log = logging.getLogger(__name__)
 
 
 def _board(use_cache: bool = True, limit: int = 700):
@@ -621,6 +622,116 @@ def draft_reset(
     console.print("Draft log cleared.")
 
 
+def _parse_picks(raw: str) -> list[int]:
+    return [int(x) for x in str(raw).replace(" ", "").split(",") if x]
+
+
+@draft_app.command("trade")
+def draft_trade(
+    give: str = typer.Option(..., "--give", help="Overall picks we send, e.g. 19,54"),
+    get: str = typer.Option(..., "--get", help="Overall picks we receive, e.g. 9,99"),
+    runs: int = typer.Option(400, "--runs", help="Drafts per seed."),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Price a draft-pick trade against thousands of paired mock drafts."""
+    cfg, board = _board()
+    from .draft.live import draft_meta_from_espn
+    from .draft.trade_picks import evaluate_pick_trade
+
+    # Which picks we own comes from ESPN, so a pick that has already changed
+    # hands is priced against reality rather than against snake math.
+    own: list[int] | None = None
+    try:
+        with ESPNClient(cfg) as client:
+            meta = draft_meta_from_espn(client)
+        if meta:
+            own = meta.picks_for(cfg.my_team_id) or None
+    except Exception as exc:  # noqa: BLE001 - fall back to slot math
+        log.info("draft schedule unavailable (%s); using slot math", exc)
+
+    try:
+        result = evaluate_pick_trade(
+            board, _parse_picks(give), _parse_picks(get), cfg,
+            runs=runs, own_picks=own,
+        )
+    except ValueError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    if json_out:
+        print(jsonlib.dumps(result.as_dict(), indent=2))
+        return
+    console.print(result.render())
+
+
+@draft_app.command("plan")
+def draft_plan(
+    runs: int = typer.Option(2000, "--runs", help="Drafts to simulate."),
+    build: bool = typer.Option(False, "--build", help="Recompute and save."),
+    at: Optional[int] = typer.Option(None, "--at", help="Advise for this pick."),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """The precomputed draft-day plan: build it now, read it on the clock.
+
+    `--build` runs the simulations and saves them. Without it the saved plan is
+    read back, which is a dictionary lookup rather than a simulation -- fast
+    enough to consult while you are on the clock.
+    """
+    cfg, board = _board()
+    from .draft.live import build_state, draft_meta_from_espn
+    from .draft.plan import DraftPlan, build_plan, render_plan
+
+    if build:
+        own = None
+        try:
+            with ESPNClient(cfg) as client:
+                meta = draft_meta_from_espn(client)
+            if meta:
+                own = meta.picks_for(cfg.my_team_id) or None
+        except Exception as exc:  # noqa: BLE001
+            log.info("draft schedule unavailable (%s); using slot math", exc)
+        console.print(f"[dim]Simulating {runs} drafts…[/dim]")
+        plan = build_plan(board, cfg, runs=runs, own_picks=own)
+        dest = plan.save()
+        console.print(f"[dim]saved -> {dest}[/dim]")
+    else:
+        plan = DraftPlan.load()
+        if plan is None:
+            console.print(
+                "[red]No saved plan. Run `ffh draft plan --build` first.[/red]"
+            )
+            raise typer.Exit(code=1)
+
+    if at is not None:
+        # Conditional on who is actually gone right now.
+        taken: set[str] = set()
+        try:
+            with ESPNClient(cfg) as client:
+                state = build_state(board, cfg, client)
+            taken = {
+                p.name for p in board.players if p.id in state.taken_ids
+            }
+        except Exception as exc:  # noqa: BLE001 - the prior is still useful
+            log.info("live state unavailable (%s); showing the prior", exc)
+        rows = plan.advise(at, taken)
+        if json_out:
+            print(jsonlib.dumps({"pick": at, "off_board": len(taken),
+                                 "advice": rows}, indent=2))
+            return
+        console.print(f"[bold]Pick {at}[/bold] -- {len(taken)} players off the board")
+        for r in rows:
+            console.print(
+                f"  {r['name']:<24} {r['position']:<4} t{r['tier']:<2} "
+                f"gain {r['mean_gain']:6.1f}   prior avail {r['p_available']:.0%}"
+            )
+        return
+
+    if json_out:
+        print(jsonlib.dumps(plan.as_dict(), indent=2))
+        return
+    console.print(render_plan(plan))
+
+
 @draft_app.command("scenarios")
 def draft_scenarios(
     runs: int = typer.Option(300, "--runs"),
@@ -673,6 +784,38 @@ def draft_mock(
         print(jsonlib.dumps(result.as_dict(), indent=2))
         return
     console.print(result.render())
+
+
+@research_app.command("preseason")
+def research_preseason(
+    limit: int = typer.Option(20, "--limit", "-n"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Preseason usage: sleepers with a real role, and the handcuff map.
+
+    Deliberately a report and not a projection input. Preseason production
+    against second-string defenses says nothing about a starter's season, but
+    it is the only public evidence of what a *backup's* role will be -- which
+    is the population the board prices worst and the one that matters when a
+    starter goes down in October.
+    """
+    cfg, board = _board()
+    from .history.preseason_study import find_sleepers, handcuff_map, render
+
+    sleepers = find_sleepers(board, limit=limit)
+    cuffs = handcuff_map(board)
+    if json_out:
+        print(jsonlib.dumps({
+            "sleepers": [s.as_dict() for s in sleepers],
+            "handcuffs": [c.as_dict() for c in cuffs]}, indent=2))
+        return
+    if not sleepers and not cuffs:
+        console.print(
+            "[yellow]No preseason data available.[/yellow] ESPN publishes "
+            "preseason box scores once games are final."
+        )
+        return
+    console.print(render(sleepers, cuffs))
 
 
 # --- weekly -----------------------------------------------------------------
