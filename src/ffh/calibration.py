@@ -36,6 +36,57 @@ PRIOR_NOISE_INTERCEPT = 1.5
 PRIOR_NOISE_SLOPE = 0.12
 
 
+def isotonic(points: list[tuple[float, float]],
+             weights: list[float] | None = None) -> list[tuple[float, float]]:
+    """Nearest non-decreasing fit to (x, y) pairs -- pool adjacent violators.
+
+    A survival calibration curve MUST be non-decreasing. It is fitted by
+    binning simulated probabilities and taking the observed rate in each bin,
+    and with only a few hundred historical picks spread over ten bins the
+    middle bins carry n ~ 60 each. That is easily enough sampling noise to
+    invert two neighbouring bins -- and the fitted curve really did invert:
+    raw 0.14 mapped to 0.446 while raw 0.353 mapped to 0.284, so a player the
+    simulation thought 2.5x more likely to survive was REPORTED as 16 points
+    less likely to survive.
+
+    That is not a cosmetic wiggle. `recommend()` walks down each position in
+    value order accumulating `remaining * survival * marginal` to decide what
+    it expects to still be there next turn, so an inverted survival ordering
+    mis-ranks the alternatives and corrupts VONA -- and it does it in the
+    0.15-0.35 band, which is exactly where "reach now or wait?" is a live
+    question rather than an obvious one.
+
+    Same family of bug as the `_risk_sign` cliff in `valuation`: a monotone
+    relationship encoded in a way that let noise reverse its sign. Weighted by
+    bin count so a 300-pick bin is not overruled by a 50-pick one.
+    """
+    if not points:
+        return []
+    pairs = sorted(points)
+    w = list(weights) if weights else [1.0] * len(pairs)
+    if len(w) != len(pairs):
+        w = [1.0] * len(pairs)
+    # Each block holds (sum of w*y, sum of w, how many original points).
+    blocks: list[list[float]] = []
+    for (_, y), wi in zip(pairs, w):
+        wi = max(float(wi), 1e-9)
+        blocks.append([y * wi, wi, 1])
+        while len(blocks) > 1 and (
+            blocks[-2][0] / blocks[-2][1] > blocks[-1][0] / blocks[-1][1]
+        ):
+            hi = blocks.pop()
+            lo = blocks.pop()
+            blocks.append([lo[0] + hi[0], lo[1] + hi[1], lo[2] + hi[2]])
+    out: list[tuple[float, float]] = []
+    i = 0
+    for total, weight, count in blocks:
+        level = max(0.0, min(1.0, total / weight))
+        for _ in range(int(count)):
+            out.append((pairs[i][0], level))
+            i += 1
+    return out
+
+
 @dataclass
 class Calibration:
     cv_by_position: dict[str, float] = field(default_factory=lambda: dict(PRIOR_CV))
@@ -170,10 +221,17 @@ def load_calibration(path: str | Path | None = None) -> Calibration:
         if isinstance(v, dict)
     }
     cal.opponent_tuning = raw.get("opponent_tuning") or {}
-    cal.survival_calibration = sorted(
-        (float(x), float(y))
-        for x, y in (raw.get("survival_calibration") or [])
-        if x is not None and y is not None
+    # Enforced on read as well as on write. `ffh research run` now fits this
+    # monotonically, but a calibration.yaml generated before that fix (or hand
+    # -edited, which it should never be) would otherwise silently reintroduce
+    # the inversion. Cheap, and it makes the invariant true of every curve the
+    # engine can ever see rather than only of freshly fitted ones.
+    cal.survival_calibration = isotonic(
+        sorted(
+            (float(x), float(y))
+            for x, y in (raw.get("survival_calibration") or [])
+            if x is not None and y is not None
+        )
     )
     cal.seasons = [int(s) for s in (raw.get("seasons") or [])]
     cal.fitted_at = raw.get("fitted_at")

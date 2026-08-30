@@ -205,6 +205,133 @@ def test_survival_probability_falls_with_distance(board):
     assert s_far[consensus.id] < 0.8, "he should still be at real risk"
 
 
+def test_survival_reads_what_the_field_already_holds(board):
+    """A team that is full at a position stops competing for it.
+
+    This is the half of the edge that isn't projections. During a live draft we
+    know exactly which team owns each upcoming pick and exactly what is already
+    on their roster, and a team holding five running backs is not a candidate
+    to take a sixth -- so the running back we want is likelier to reach us than
+    a team-blind simulation says.
+
+    The engine used to pass `team_id=None` and a fresh EMPTY roster for every
+    intervening pick, throwing both facts away. Measured over five seasons of
+    real drafts, restoring the roster state moved Brier skill from 0.258 to
+    0.266 and pulled the 0.25-0.55 band of the calibration curve almost exactly
+    onto the diagonal -- which is the band where "reach now or wait?" is a live
+    question. Knowing merely WHO picks, without their roster, was worth
+    nothing (+0.0006), so this test guards the roster half specifically.
+    """
+    rbs = [p for p in board.ranked(limit=60) if p.position == "RB"][:6]
+    assert len(rbs) >= 3, "fixture needs a few running backs"
+
+    owner = {o: 7 for o in range(2, 11)}   # one team owns every pick before us
+    blind = DraftState(teams=10, my_slot=10, picks=[])
+    aware = DraftState(
+        teams=10, my_slot=10, picks=[], pick_owner=owner,
+        # Already at the position limit for running backs.
+        team_positions={7: {"RB": 5}},
+    )
+    assert blind.relevant_gap() == aware.relevant_gap() == 9
+
+    s_blind = simulate_availability(board, blind, rbs, n_sims=400, seed=3)
+    s_aware = simulate_availability(board, aware, rbs, n_sims=400, seed=3)
+
+    assert sum(s_aware.values()) > sum(s_blind.values()), (
+        "running backs must be likelier to survive a field that is full at RB"
+    )
+
+
+def test_plan_advice_conditions_on_the_roster_we_hold(board):
+    """`mean_gain` is a prior averaged over simulated rosters, not ours.
+
+    That is the right number the night before and the wrong one on the clock:
+    by round 7 our roster is one specific shape, and another running back is
+    worth far less to a team already holding three than to the average
+    simulated team. Re-scoring is a handful of lineup evaluations -- no
+    simulation -- so the plan stays a lookup while answering for the roster we
+    really have.
+    """
+    from ffh.draft.plan import DraftPlan, PickPlan
+    from ffh.models import RosterSettings
+
+    roster = board.roster or RosterSettings(teams=10)
+    rb = next(p for p in board.ranked(limit=80) if p.position == "RB")
+    wr = next(p for p in board.ranked(limit=80) if p.position == "WR")
+
+    # A stored plan that prefers the back, as it would if the simulated rosters
+    # were mostly light at running back.
+    plan = DraftPlan(generated="", runs=10, my_picks=[40], teams=10, rounds=15)
+    plan.picks[40] = PickPlan(
+        overall=40, round_no=4, gap_to_next=9,
+        candidates=[
+            {"id": rb.id, "name": rb.name, "position": "RB", "team": rb.pro_team,
+             "tier": rb.tier, "vorp": rb.vorp, "adp": rb.average_draft_position,
+             "p_available": 0.5, "mean_gain": 40.0},
+            {"id": wr.id, "name": wr.name, "position": "WR", "team": wr.pro_team,
+             "tier": wr.tier, "vorp": wr.vorp, "adp": wr.average_draft_position,
+             "p_available": 0.5, "mean_gain": 20.0},
+        ],
+    )
+
+    assert plan.advise(40, set())[0]["name"] == rb.name, "the stored prior"
+
+    # Now hold enough running backs that another one cannot crack the lineup.
+    stacked = [p for p in board.ranked(limit=200) if p.position == "RB"][:5]
+    rows = plan.advise(
+        40, set(), my_roster=stacked, roster=roster, board=board
+    )
+    names = [r["name"] for r in rows]
+    assert wr.name in names
+    assert names.index(wr.name) < names.index(rb.name), (
+        "a sixth running back must not outrank the first receiver"
+    )
+    assert "prior_gain" in rows[0], "the untouched prior stays visible"
+
+
+def test_a_renamed_team_does_not_lose_its_keeper():
+    """Keeper entries resolve by team id, never by display name alone.
+
+    Team ids are stable in this league; names are not. On 2026-08-28 our own
+    team was renamed from "hAberZ" to "hAZy ipa" a couple of days before the
+    draft, and every call site mapped `entry.team` through a name dictionary.
+    The miss was silent and it was not cosmetic: our keeper was still correctly
+    removed from the draft board, but he stopped being counted ONTO our
+    roster, so the engine believed we needed two starting running backs when we
+    already owned one -- mispricing our first pick in the direction of taking
+    another back.
+
+    So: `team_id` wins, `is_me` covers our own block, and a name match is only
+    the last resort.
+    """
+    from ffh.draft.keepers import KeeperEntry, resolve_team_ids
+
+    class T:
+        def __init__(self, tid, name):
+            self.id, self.name = tid, name
+
+    teams = [T(11, "hAZy ipa"), T(5, "Lickin' Pickens"), T(8, "Njigba's in Paris")]
+    cfg = make_config()
+    cfg.raw["league"]["my_team_id"] = 11
+
+    entries = [
+        # Stale name, but pinned by id -- must still resolve.
+        KeeperEntry("hAberZ", "Travis Etienne Jr.", 10, is_me=True, team_id=11),
+        # Stale name, no id, but flagged as ours -- resolves via my_team_id.
+        KeeperEntry("hAberZ", "Chris Godwin Jr.", 10, is_me=True),
+        # Name still current -- the ordinary path.
+        KeeperEntry("Lickin' Pickens", "George Pickens", 5),
+        # Nothing matches: must be reported, not silently dropped.
+        KeeperEntry("A Team That Left", "Nobody", 4),
+    ]
+    got = resolve_team_ids(entries, teams, cfg)
+
+    assert got[0] == 11, "an explicit team_id survives a rename"
+    assert got[1] == 11, "is_me falls back to the configured team id"
+    assert got[2] == 5, "a current name still resolves"
+    assert 3 not in got, "an unresolvable entry is dropped, and logged"
+
+
 def test_adp_noise_widens_through_the_draft():
     """Asserts the shape, not magic numbers -- the actual values come from
     config/calibration.yaml and legitimately move when research is re-run."""
@@ -249,6 +376,58 @@ def test_calibration_interpolates_and_holds_flat(tmp_path):
     load_calibration.cache_clear()
 
 
+def test_a_higher_raw_survival_never_reports_a_lower_one(tmp_path):
+    """The survival calibration curve must be non-decreasing.
+
+    It is fitted by binning simulated probabilities and reading the observed
+    rate off each bin, and with a few hundred historical picks over ten bins
+    the middle bins hold n ~ 60 -- easily noisy enough to invert two
+    neighbours. The measured curve really did invert: raw 0.14 mapped to 0.446
+    while raw 0.353 mapped to 0.284, so the player the simulation thought 2.5x
+    more likely to survive was reported 16 points LESS likely to.
+
+    `recommend()` accumulates `remaining * survival * marginal` down each
+    position to decide what it expects to still be there next turn, so an
+    inverted curve mis-ranks the alternatives and corrupts VONA -- in the
+    0.15-0.35 band, which is exactly where waiting is a real decision. Same
+    shape of bug as the `_risk_sign` cliff: a monotone relationship stored in a
+    form that let noise reverse it.
+    """
+    import yaml
+
+    from ffh.calibration import isotonic, load_calibration
+
+    # Pool-adjacent-violators on the real inverted curve.
+    fixed = isotonic([(0.14, 0.446), (0.25, 0.366), (0.353, 0.284), (0.44, 0.461)])
+    ys = [y for _, y in fixed]
+    assert ys == sorted(ys), "isotonic output must be non-decreasing"
+    assert ys[0] == ys[1] == ys[2], "the three inverted bins pool to one level"
+    assert 0.284 < ys[0] < 0.446, "pooled level lies between the bins it replaced"
+
+    # And the invariant holds through a stored curve, however bad.
+    path = tmp_path / "calibration.yaml"
+    path.write_text(
+        yaml.safe_dump(
+            {
+                "seasons": [2025],
+                "fitted_at": "2026-08-28T00:00:00",
+                "survival_calibration": [
+                    [0.03, 0.33], [0.14, 0.45], [0.25, 0.37],
+                    [0.35, 0.28], [0.44, 0.46], [0.97, 0.98],
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    load_calibration.cache_clear()
+    cal = load_calibration(path)
+    reported = [cal.calibrate_survival(i / 200) for i in range(201)]
+    assert reported == sorted(reported), (
+        "a higher raw survival probability reported a lower calibrated one"
+    )
+    load_calibration.cache_clear()
+
+
 def test_calibration_falls_back_to_priors_when_absent(tmp_path):
     from ffh.calibration import PRIOR_CV, load_calibration
 
@@ -282,6 +461,86 @@ def test_target_pick_is_next_turn_when_not_on_the_clock():
     assert not state.is_my_turn()
     assert state.target_pick() == 6, "survival is measured to your upcoming turn"
     assert state.relevant_gap() == 5
+
+
+def test_the_room_reads_ahead_while_on_the_clock(board):
+    """The room window must be measured to `target_pick()`, not to
+    `next_pick_for_me()`.
+
+    On the clock those two differ: `next_pick_for_me()` IS the pick being made,
+    so a window of `range(current_pick, next_pick_for_me())` is empty and the
+    whole room collapses to "nothing pending" -- at the one moment you most
+    need to know what the field takes before you pick again. Same family as
+    the VONA-on-the-clock bug above.
+    """
+    from ffh.draft.room import read_room
+
+    # Demand is attributed through `pick_owner`, so a bare state has nobody to
+    # attribute to. Snake ownership is enough to exercise it here.
+    owner = {}
+    for overall in range(1, 12 * 17 + 1):
+        rnd, idx = divmod(overall - 1, 12)
+        owner[overall] = idx + 1 if rnd % 2 == 0 else 12 - idx
+
+    on_clock = DraftState(
+        teams=12, rounds=17, my_slot=1, snake=True, picks=[], pick_owner=owner
+    )
+    assert on_clock.is_my_turn(), "slot 1 owns pick 1"
+    assert on_clock.picks_until_my_next() == 0
+
+    room = read_room(board, on_clock)
+    # Pick 1 now, next turn at 24 -> the 22 opponent picks in between are the
+    # window, and every one of them is demand we have to price.
+    assert room.our_next == 24
+    assert room.gap == 22
+    assert sum(room.incoming_demand.values()) > 0, (
+        "on the clock the room must look ahead to the NEXT turn, not report "
+        "an empty window"
+    )
+
+    # And the contrast that pins the bug: measured to `next_pick_for_me()` the
+    # window would be empty, because that pick is the one being made right now.
+    assert on_clock.next_pick_for_me() == 1
+
+
+def test_the_engine_scores_over_replacement_not_raw(board):
+    """`recommend` must measure lineup improvement in VORP space.
+
+    Every team starts a quarterback, so the QB slot gets filled regardless and
+    the ~110-point raw spread between quarterbacks is not a decision anyone
+    controls. Scoring raw makes the biggest raw projection on the board look
+    like the biggest gain, which is how the mock once took Josh Allen at every
+    pick 6 -- the failure `VORP_SCORER` was written for.
+
+    The engine kept passing no scorer long after the mock was fixed, and it
+    stayed hidden because `next_best[pos]` is computed over the candidate
+    window only: while several quarterbacks sat inside it they cancelled out,
+    and the moment exactly one did his VONA became `(1 - survival) * marginal`
+    on a raw marginal of ~368. Measured cost when it surfaced: -45.1 lineup
+    points against a static cheat sheet over 30 paired drafts (t = -9.3).
+    """
+    from ffh.draft.simulate import VORP_SCORER
+    from ffh.weekly.lineup import marginal_value
+
+    cfg = make_config()
+    state = DraftState(teams=12, rounds=17, my_slot=6, snake=True, picks=[])
+    recs = recommend(board, state, cfg, top_n=6, n_sims=80, seed=5)
+    assert recs
+
+    roster = board.roster
+    for r in recs:
+        expected = marginal_value(state.my_roster, r.player, roster, VORP_SCORER)
+        assert abs(r.marginal - expected) < 1e-6, (
+            f"{r.player.name}: marginal {r.marginal} is not the VORP-space "
+            f"lineup delta {expected} -- the engine is scoring raw again"
+        )
+
+    # And the consequence that actually matters: from an empty roster the top
+    # of the list must not be a quarterback just because QBs score more points.
+    top = recs[0]
+    assert top.player.position != "QB", (
+        f"engine opened with {top.player.name} (QB); raw-points scoring is back"
+    )
 
 
 def test_recommendations_are_sensible(board):
@@ -329,6 +588,62 @@ def test_espn_placeholder_picks_are_not_treated_as_made(board):
     assert meta.snake is True, "round 2 reverses round 1"
     assert meta.slot_of(1) == 1
     assert meta.reserved_keepers == [(1, 7, 61)]
+
+
+def test_espn_picks_are_ingested_incrementally_as_the_draft_runs(board):
+    """The auto-update path: ESPN fills in `playerId` row by row, and every
+    poll must see exactly the picks made so far -- no more, no fewer, no
+    duplicates.
+
+    The placeholder test above proves we ignore an UNDRAFTED schedule. This
+    proves the other half, which is what the live war room actually depends on:
+    that a draft in progress is read correctly at every intermediate point. A
+    regression here would not crash, it would silently freeze the board at zero
+    picks while the real draft ran on without us.
+    """
+    from ffh.draft.live import picks_from_espn
+
+    cfg = make_config()
+    base = FakeESPNClient(cfg)
+    schedule = base.draft_detail()["draftDetail"]["picks"]
+    # Real player ids off the board, in board order -- stands in for the order
+    # a real draft would consume them.
+    pool = [p.id for p in board.ranked()[: len(schedule)]]
+
+    class Replay(FakeESPNClient):
+        """Serves the same schedule with the first `made` rows filled in."""
+
+        made = 0
+
+        def draft_detail(self, use_cache=False):
+            rows = []
+            for i, row in enumerate(schedule):
+                row = dict(row)
+                if i < self.made:
+                    row["playerId"] = pool[i]
+                rows.append(row)
+            return {
+                "draftDetail": {
+                    "picks": rows,
+                    "inProgress": 0 < self.made < len(rows),
+                    "drafted": self.made >= len(rows),
+                },
+                "settings": {"draftSettings": {"pickOrder": list(range(1, 11))}},
+            }
+
+    client = Replay(cfg)
+    seen: set[int] = set()
+    for made in range(0, 25):
+        client.made = made
+        picks, _slots, in_progress = picks_from_espn(client)
+        assert len(picks) == made, f"poll at {made} picks parsed {len(picks)}"
+        assert [p.overall for p in picks] == sorted(p.overall for p in picks)
+        assert in_progress is (made > 0)
+        if picks:
+            assert picks[-1].player_id not in seen, "a pick was reported twice"
+            seen.add(picks[-1].player_id)
+        # The placeholder rows beyond `made` must still be invisible.
+        assert all(p.player_id and p.player_id > 0 for p in picks)
 
 
 def test_draft_state_starts_at_pick_one_before_the_draft(board):

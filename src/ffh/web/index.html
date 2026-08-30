@@ -247,6 +247,85 @@ label.inline { font-family: var(--mono); font-size: 11px; color: var(--mute); di
 .md li { margin: 3px 0; }
 .md em { color: var(--dim); }
 
+/* --- war room: the on-the-clock additions -------------------------------
+   The clock is really ~20 seconds of human decision time, so the answer has to
+   be ON SCREEN BEFORE it is your turn, not fetched when it becomes your turn.
+   Everything below is fed by /api/draft/warroom, which runs no simulation.  */
+
+/* Freshness. A stale war room is worse than no war room, so the age of the
+   data is always visible rather than implied by a spinner that has stopped. */
+.freshness { font-family: var(--mono); font-size: 10px; color: var(--dim); }
+.freshness.stale { color: var(--amber); }
+.freshness.dead { color: var(--clay); }
+
+/* The banner that fires when the plan predates its own inputs. */
+.banner {
+  border: 1px solid var(--amber); border-left-width: 3px;
+  background: rgba(240,169,59,.08); color: var(--chalk);
+  padding: 10px 14px; border-radius: var(--r); margin-bottom: 14px; font-size: 13px;
+}
+.banner.bad { border-color: var(--clay); background: rgba(217,88,75,.09); }
+.banner b { font-family: var(--display); letter-spacing: .08em; text-transform: uppercase; }
+.banner code {
+  font-family: var(--mono); font-size: 12px; background: var(--panel-2);
+  padding: 1px 5px; border-radius: 2px; color: var(--amber);
+}
+
+/* THE CALL -- one player, unmissable, readable in a glance from across a room.
+   This is the single thing the 20-second budget is spent on. */
+.call {
+  border: 1px solid rgba(240,169,59,.5); border-radius: var(--r);
+  background: linear-gradient(180deg, rgba(240,169,59,.11), var(--panel) 70%);
+  padding: 16px 18px; margin-bottom: 14px;
+}
+.call .eyebrow {
+  font-family: var(--display); font-size: 11px; letter-spacing: .18em;
+  text-transform: uppercase; color: var(--amber); margin-bottom: 4px;
+}
+.call .name { font-family: var(--display); font-size: 34px; line-height: 1.05; letter-spacing: .01em; }
+.call .why { color: var(--mute); font-size: 13px; margin-top: 6px; }
+.call .row { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 10px;
+             font-family: var(--mono); font-size: 11px; color: var(--mute); }
+.call .row b { color: var(--chalk); }
+.call.waiting { border-color: var(--line); background: var(--panel); }
+.call.waiting .eyebrow { color: var(--mute); }
+.call.waiting .name { color: var(--mute); font-size: 26px; }
+
+/* Agreement between the two independent policies. CLAUDE.md is explicit that
+   disagreement is information, so it is surfaced rather than resolved. */
+.agree { font-family: var(--mono); font-size: 11px; margin-top: 9px;
+         padding-top: 9px; border-top: 1px solid var(--line-soft); }
+.agree.yes { color: var(--jade); }
+.agree.no  { color: var(--amber); }
+.agree.pending { color: var(--dim); }
+
+/* The queue: this pick, then the next two. */
+.queue { display: grid; gap: 10px; }
+.qcard { border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.qcard > summary {
+  cursor: pointer; padding: 9px 12px; display: flex; gap: 10px;
+  align-items: baseline; font-family: var(--mono); font-size: 11px; color: var(--mute);
+  list-style: none;
+}
+.qcard > summary::-webkit-details-marker { display: none; }
+.qcard > summary .pk {
+  font-family: var(--display); font-size: 14px; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--chalk);
+}
+.qcard > summary .spec { color: var(--dim); font-style: italic; }
+.qcard[open] > summary { border-bottom: 1px solid var(--line-soft); }
+.qcard .body { padding: 4px 6px 8px; }
+.qcard table { font-size: 12.5px; }
+.qcard td { border-bottom: 1px solid var(--line-soft); }
+
+/* Positional pressure: what the field must fill before we pick again. */
+.demand { display: grid; gap: 5px; }
+.demand .r { display: grid; grid-template-columns: 34px 1fr auto; gap: 9px; align-items: center; }
+.demand .bar { height: 8px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.demand .bar i { display: block; height: 100%; background: var(--wr); }
+.demand .n { font-family: var(--mono); font-size: 11px; color: var(--mute); }
+.run { color: var(--amber); }
+
 .toast {
   position: fixed; right: 18px; bottom: 18px; z-index: 20;
   background: var(--panel-2); border: 1px solid var(--line); border-left: 2px solid var(--amber);
@@ -306,21 +385,33 @@ label.inline { font-family: var(--mono); font-size: 11px; color: var(--mute); di
         <button class="act primary" id="btn-pick">Log pick</button>
         <button class="act" id="btn-undo">Undo</button>
         <button class="act ghost" id="btn-reset">Clear log</button>
-        <label class="inline"><input type="checkbox" id="auto"> auto-refresh</label>
+        <label class="inline"><input type="checkbox" id="auto" checked> auto-refresh</label>
+        <label class="inline"><input type="checkbox" id="deep" checked> also run the engine</label>
         <button class="act ghost" id="btn-refresh">Refresh now</button>
+        <span class="freshness" id="freshness">—</span>
       </div>
+
+      <div id="plan-banner"></div>
 
       <div class="cols">
         <div>
+          <!-- The call. Precomputed, roster-aware, no simulation: this is what
+               makes a 20-second clock survivable. -->
+          <div id="call"></div>
+
           <div class="block">
-            <h3>Take one of these</h3>
-            <div id="recs"></div>
+            <h3>Your next picks</h3>
+            <div class="queue" id="queue"></div>
           </div>
         </div>
         <div>
           <div class="block">
             <h3>Your roster</h3>
             <div id="my-roster"></div>
+          </div>
+          <div class="block">
+            <h3>What the field still needs</h3>
+            <div id="demand"></div>
           </div>
           <div class="block">
             <h3>Last picks</h3>
@@ -423,7 +514,19 @@ const fmt = (n, d=1) => (n===null||n===undefined||isNaN(n)) ? '–' : Number(n).
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const posTag = p => `<span class="pos ${esc(p).replace('/','')}">${esc(p)}</span>`;
 
-let STATE = { status:null, board:null, draft:null, timer:null, taken:new Set() };
+let STATE = {
+  status:null, board:null, draft:null, timer:null, taken:new Set(),
+  // When the last /api/draft/warroom call actually succeeded, so the UI can
+  // say how old the answer is instead of showing a stale one confidently.
+  lastOk:null,
+  // Monotonic token for the slow engine call: a reply that arrives after a
+  // newer refresh started is about a board that has already moved, and must
+  // be dropped rather than painted over fresher data.
+  engineToken:0,
+};
+// The poll interval. The ESPN read is live by design (~2s), and a pick clock
+// is 90s, so 5s keeps the board within one pick of reality without hammering.
+const POLL_MS = 5000;
 
 async function api(path, opts) {
   const r = await fetch(path, opts);
@@ -487,56 +590,262 @@ function renderClock(d) {
     `pick ${d.pick} · round ${d.round} · ${d.taken ?? 0} off the board`;
 }
 
-/* --- draft --------------------------------------------------------------- */
+/* --- draft ---------------------------------------------------------------
+   Two independent policies run here, and they are deliberately NOT merged.
+
+   The plan (/api/draft/warroom) is a dictionary lookup over simulations that
+   were run before the draft, re-scored against the roster we actually hold. It
+   costs microseconds, so it is always on screen before it is your turn -- which
+   is the whole point when the real budget is ~20 seconds of human decision time.
+
+   The engine (/api/draft/recommend) runs a fresh Monte Carlo. It is better at
+   variance -- its upside term buys what the plan point estimates ignore -- and
+   it costs ~0.6-2s. So it loads SEPARATELY and never blocks the render. When it
+   lands, the two are compared rather than reconciled: CLAUDE.md is explicit
+   that disagreement between them is information, not a bug.                 */
+
+function stamp() {
+  STATE.lastOk = Date.now();
+  paintFreshness();
+}
+function paintFreshness() {
+  const el = $('#freshness');
+  if (!el) return;
+  if (!STATE.lastOk) { el.textContent = '—'; el.className = 'freshness'; return; }
+  const age = Math.round((Date.now() - STATE.lastOk) / 1000);
+  el.textContent = age < 2 ? 'just now' : age + 's ago';
+  // A war room that has quietly stopped updating is worse than one that says
+  // so, so age is shown rather than implied by a spinner nobody is watching.
+  el.className = 'freshness' + (age > 45 ? ' dead' : age > 15 ? ' stale' : '');
+}
+setInterval(paintFreshness, 1000);
+
+function planBanner(d) {
+  const el = $('#plan-banner');
+  if (!d.plan) {
+    el.innerHTML = '<div class="banner bad"><b>No precomputed plan</b><br>' +
+      esc(d.plan_error || '') + '<br>Falling back to the live engine, which is ' +
+      'too slow to consult comfortably on the clock.</div>';
+    return;
+  }
+  const stale = d.plan.stale || [];
+  el.innerHTML = stale.length
+    ? '<div class="banner"><b>Plan is stale</b> &mdash; it predates a change to ' +
+      esc(stale.join(', ')) + '. Its simulations answer a question about a ' +
+      'different board. Rebuild with <code>uv run ffh draft plan --build</code>.</div>'
+    : '';
+}
+
+function renderCall(d) {
+  const el = $('#call');
+  const first = d.plan && d.plan.upcoming ? d.plan.upcoming[0] : null;
+  const top = first && first.advice ? first.advice[0] : null;
+  if (!top) {
+    el.innerHTML = '<div class="call waiting"><div class="eyebrow">no call</div>' +
+      '<div class="name">&mdash;</div><div class="why">The plan has nothing left ' +
+      'for this pick. Check the Board tab.</div></div>';
+    return;
+  }
+  // Once every candidate is replacement-level the plan's ranking is arbitrary
+  // (see `discriminating` in the API). Presenting row 1 as "the call" there
+  // would manufacture a preference the model does not hold.
+  if (first.discriminating === false) {
+    el.innerHTML =
+      '<div class="call waiting">' +
+        '<div class="eyebrow">' + (d.my_turn
+          ? 'on the clock &mdash; the plan has no preference here'
+          : 'at pick ' + first.pick + ' the plan has no preference') + '</div>' +
+        '<div class="name">Use the engine</div>' +
+        '<div class="why">Every candidate left is replacement level, so the ' +
+        'plan scores them all at about ' + fmt(first.top_gain) + ' lineup points ' +
+        'and its ordering carries no signal. This is what the live engine’s ' +
+        'upside term is for &mdash; run <code>ffh draft recommend</code>, or read ' +
+        'the list below as a shortlist rather than a ranking.</div>' +
+        '<div class="agree pending" id="agree">engine: ' +
+          (d.my_turn ? 'running&hellip;' : 'runs when you are on the clock') + '</div>' +
+      '</div>';
+    if (d.my_turn && !$('#deep').checked) $('#agree').textContent = 'engine: off';
+    return;
+  }
+
+  const mine = d.my_turn;
+  // P(on the board AT that pick) -- a prior, and on the clock one that fact has
+  // already superseded. So it is only worth showing when the pick is still
+  // ahead of us; once you are picking, everyone listed is demonstrably there.
+  const avail = Math.round((top.p_available == null ? 1 : top.p_available) * 100);
+  // `prior_gain` is present only when the row was re-scored against our real
+  // roster, so its presence is the honest signal that this is OUR number
+  // rather than an average over the worlds the simulation happened to visit.
+  const rescored = top.prior_gain !== undefined;
+  el.innerHTML =
+    '<div class="call ' + (mine ? '' : 'waiting') + '">' +
+      '<div class="eyebrow">' + (mine
+        ? 'You are on the clock &mdash; take'
+        : 'if it got to you at ' + first.pick) + '</div>' +
+      '<div class="name">' + esc(top.name) + posTag(top.position) + '</div>' +
+      '<div class="why">tier ' + esc(top.tier) + ' &middot; ' + (rescored
+        ? 'worth <b>' + fmt(top.mean_gain) + '</b> to <em>this</em> roster (prior ' + fmt(top.prior_gain) + ')'
+        : 'worth <b>' + fmt(top.mean_gain) + '</b> on the stored prior') + '</div>' +
+      '<div class="row">' +
+        '<span>gain <b>' + fmt(top.mean_gain) + '</b></span>' +
+        (mine
+          ? '<span>on the board <b>now</b></span>'
+          : '<span>there at ' + first.pick + ' <b>' + avail + '%</b></span>') +
+        (top.adp ? '<span>adp <b>' + fmt(top.adp, 0) + '</b></span>' : '') +
+        '<span>pick <b>' + first.pick + '</b> &middot; round <b>' + first.round + '</b></span>' +
+      '</div>' +
+      '<div class="agree pending" id="agree">engine: running&hellip;</div>' +
+    '</div>';
+  // The engine always advises for the pick ON THE CLOCK, which is not ours
+  // until it is. Comparing its answer to the plan's read of OUR next pick is
+  // apples to oranges -- at pick 1 it "disagreed" by naming Jahmyr Gibbs, who
+  // is available at our pick 6 in 1% of drafts. So it only runs when the
+  // comparison is real, which also spares the ~2s call on every poll while we
+  // are waiting.
+  if (!mine) $('#agree').textContent = 'engine: runs when you are on the clock';
+  else if (!$('#deep').checked) $('#agree').textContent = 'engine: off';
+}
+
+// `live` picks are ranked by raw gain (everyone listed is demonstrably on the
+// board). Picks still ahead of us are ranked by expected gain -- gain weighted
+// by the chance he is even there -- so the header names whichever it is rather
+// than showing two different orderings under one word.
+function adviceTable(rows, live) {
+  if (!rows || !rows.length) return '<div class="empty">Nothing left here.</div>';
+  return '<table><thead><tr><th>player</th><th>pos</th>' +
+    (live ? '' : '<th style="text-align:right">there</th>') +
+    '<th style="text-align:right">' + (live ? 'gain' : 'exp. gain') + '</th>' +
+    '</tr></thead><tbody>' + rows.map(function (r) {
+      const v = live ? r.mean_gain : r.expected_gain;
+      return '<tr><td>' + esc(r.name) + '</td><td>' + posTag(r.position) + '</td>' +
+        (live ? '' : '<td class="num">' +
+          Math.round((r.p_available == null ? 1 : r.p_available) * 100) + '%</td>') +
+        '<td class="num ' + (v >= 0 ? 'gain' : 'loss') + '">' + fmt(v) + '</td></tr>';
+    }).join('') + '</tbody></table>';
+}
+
+function renderQueue(d) {
+  const el = $('#queue');
+  const ups = (d.plan && d.plan.upcoming) || [];
+  if (!ups.length) { el.innerHTML = '<div class="empty">No plan loaded.</div>'; return; }
+  el.innerHTML = ups.map(function (u, i) {
+    return '<details class="qcard" ' + (i === 0 ? 'open' : '') + '>' +
+      '<summary><span class="pk">pick ' + u.pick + '</span>' +
+      '<span>round ' + u.round + '</span>' +
+      '<span>' + (u.picks_away === 0 ? 'now' : u.picks_away + ' away') + '</span>' +
+      (u.speculative ? '<span class="spec">&mdash; expected, not advice</span>' : '') +
+      (u.discriminating === false
+        ? '<span class="run">&mdash; all replacement level; shortlist, not a ranking</span>'
+        : '') +
+      '</summary><div class="body">' + adviceTable(u.advice, !u.speculative) + '</div></details>';
+  }).join('');
+}
+
+function renderDemand(room) {
+  const el = $('#demand');
+  if (!room) { el.innerHTML = '<div class="empty">Room read unavailable.</div>'; return; }
+  const dem = room.incoming_demand || {};
+  const keys = Object.keys(dem).sort(function (a, b) { return dem[b] - dem[a]; });
+  const max = Math.max.apply(null, [1].concat(keys.map(function (k) { return dem[k]; })));
+  const runs = room.recent_runs || {};
+  if (!keys.length) { el.innerHTML = '<div class="empty">Nothing pending.</div>'; return; }
+  el.innerHTML = '<div class="demand">' + keys.map(function (k) {
+    return '<div class="r"><span>' + posTag(k) + '</span>' +
+      '<span class="bar"><i style="width:' + Math.round(dem[k] / max * 100) + '%"></i></span>' +
+      '<span class="n">' + fmt(dem[k]) +
+      (runs[k] ? ' <span class="run">&middot;' + runs[k] + ' run</span>' : '') + '</span></div>';
+  }).join('') + '</div>' +
+    '<div class="freshness" style="margin-top:8px">starting slots the field must ' +
+    'fill before pick ' + (room.our_next_pick == null ? '?' : room.our_next_pick) + '</div>';
+}
+
 async function loadDraft() {
-  let d, r;
+  let d;
   try {
-    d = await api('/api/draft/state');
-    r = await api('/api/draft/recommend?top=8');
+    d = await api('/api/draft/warroom?top=8&horizon=3');
   } catch (e) {
-    $('#recs').innerHTML = setupNeeded('Can’t reach ESPN', esc(e.message) +
+    $('#call').innerHTML = setupNeeded('Cannot reach ESPN', esc(e.message) +
       '<br><br>Run <code>uv run ffh doctor</code> in the project folder for a checklist.');
+    paintFreshness();
     return;
   }
   STATE.draft = d;
-  STATE.taken = new Set((d.my_roster || []).map(p => p.id));
-  renderClock(d);
-  $('#draft-note').textContent = d.my_turn
-    ? 'Take the top card unless you disagree with the reason.'
-    : `Next turn at pick ${d.next_pick ?? '?'}.`;
+  STATE.taken = new Set((d.my_roster || []).map(function (p) { return p.id; }));
+  stamp();
 
-  $('#recs').innerHTML = (r.recommendations || []).map((x, i) => `
-    <article class="card ${i === 0 ? 'top' : ''}">
-      <div class="idx">${i + 1}</div>
-      <div>
-        <div class="who">${esc(x.name)}${posTag(x.position)}
-          <span style="color:var(--dim);font-family:var(--mono);font-size:11px">
-            ${esc(x.team)}${x.tier ? ' · tier ' + x.tier : ''}</span></div>
-        <div class="rationale">${esc(x.rationale)}</div>
-        <div class="surv">
-          <div class="track"><div class="fill" style="width:${Math.round((x.survival ?? 1) * 100)}%"></div></div>
-          <div class="lbl">${Math.round((x.survival ?? 1) * 100)}% chance he lasts to your next pick</div>
-        </div>
-      </div>
-      <div class="nums">
-        <b>${fmt(x.score)}</b> score<br>
-        ${fmt(x.vona, 1)} vona<br>
-        ${fmt(x.projected, 0)} pts<br>
-        ${x.adp ? 'adp ' + fmt(x.adp, 0) : ''}
-      </div>
-    </article>`).join('') || setupNeeded('No recommendations',
-      'The board is empty or every player is taken.');
+  renderClock({
+    picks_until_my_next: d.picks_until_my_next, my_turn: d.my_turn,
+    pick: d.pick, round: d.round, taken: d.off_board
+  });
+  $('#draft-note').textContent = d.my_turn
+    ? 'Take the call unless you disagree with the reason.'
+    : 'Next turn at pick ' + (d.next_pick == null ? '?' : d.next_pick) + '.';
+
+  planBanner(d);
+  renderCall(d);
+  renderQueue(d);
+  renderDemand(d.room);
 
   $('#my-roster').innerHTML = (d.my_roster || []).length
-    ? `<table><tbody>${d.my_roster.map(p => `<tr><td>${esc(p.name)}${posTag(p.position)}</td>
-        <td class="num">${fmt(p.projected, 0)}</td></tr>`).join('')}</tbody></table>`
-    : `<div class="empty">Nothing drafted yet.</div>`;
+    ? '<table><tbody>' + d.my_roster.map(function (p) {
+        return '<tr><td>' + esc(p.name) + posTag(p.position) + '</td>' +
+          '<td class="num">' + fmt(p.projected, 0) + '</td></tr>';
+      }).join('') + '</tbody></table>'
+    : '<div class="empty">Nothing drafted yet.</div>';
 
   $('#recent').innerHTML = (d.recent || []).length
-    ? `<table><tbody>${[...d.recent].reverse().map(p => `<tr>
-        <td class="num" style="color:var(--dim)">${p.overall}</td>
-        <td>${esc(p.player)}</td><td style="color:var(--dim)">${esc(p.team)}</td></tr>`).join('')}</tbody></table>`
-    : `<div class="empty">No picks logged.</div>`;
+    ? '<table><tbody>' + d.recent.slice().reverse().map(function (p) {
+        return '<tr><td class="num" style="color:var(--dim)">' + p.overall + '</td>' +
+          '<td>' + esc(p.player) + '</td>' +
+          '<td style="color:var(--dim)">' + esc(p.team) + '</td></tr>';
+      }).join('') + '</tbody></table>'
+    : '<div class="empty">No picks logged.</div>';
+
+  // Only worth running when its answer is about the same pick the plan is.
+  if ($('#deep').checked && d.my_turn) loadEngine(d);
+}
+
+/* The slow path. Deliberately fire-and-forget: it updates one line when it
+   arrives and is never awaited by the render above. */
+async function loadEngine(d) {
+  const token = ++STATE.engineToken;
+  let r;
+  try {
+    r = await api('/api/draft/recommend?top=5');
+  } catch (e) {
+    if (token === STATE.engineToken) {
+      const bad = $('#agree');
+      if (bad) { bad.className = 'agree pending'; bad.textContent = 'engine: unavailable'; }
+    }
+    return;
+  }
+  // A newer refresh already started; this answer is about a board that moved.
+  if (token !== STATE.engineToken) return;
+  const el = $('#agree');
+  if (!el) return;
+  const eng = r.recommendations ? r.recommendations[0] : null;
+  const first = d.plan && d.plan.upcoming ? d.plan.upcoming[0] : null;
+  const plan = first && first.advice ? first.advice[0] : null;
+  if (!eng) { el.className = 'agree pending'; el.textContent = 'engine: no answer'; return; }
+  // Where the plan is flat there is nothing to agree or disagree WITH, so the
+  // engine is not a second opinion here -- it is the only opinion. Present it
+  // as the call rather than as a split.
+  if (first && first.discriminating === false) {
+    el.className = 'agree yes';
+    el.textContent = 'engine says take ' + eng.name + ' (' + eng.position + ')';
+    return;
+  }
+  if (!plan) { el.className = 'agree pending'; el.textContent = 'engine: no answer'; return; }
+  if (eng.name === plan.name) {
+    el.className = 'agree yes';
+    el.textContent = 'engine agrees: ' + eng.name;
+  } else {
+    // Not an error to resolve. The engine prices variance the plan point
+    // estimates ignore, so a split is a genuine judgement call.
+    el.className = 'agree no';
+    el.textContent = 'engine says ' + eng.name + ' (' + eng.position +
+      ') instead — split call; the engine weights upside the plan does not';
+  }
 }
 
 $('#btn-pick').onclick = async () => {
@@ -564,9 +873,23 @@ $('#btn-reset').onclick = async () => {
   toast('Draft log cleared.'); loadDraft();
 };
 $('#btn-refresh').onclick = () => loadDraft();
-$('#auto').onchange = e => {
+function setAuto(on, announce) {
   clearInterval(STATE.timer);
-  if (e.target.checked) { STATE.timer = setInterval(loadDraft, 6000); toast('Refreshing every 6 seconds.'); }
+  if (on) {
+    STATE.timer = setInterval(loadDraft, POLL_MS);
+    if (announce) toast('Refreshing every ' + (POLL_MS / 1000) + ' seconds.');
+  } else if (announce) {
+    toast('Auto-refresh off — the board will go stale.');
+  }
+}
+// ON by default. The whole design depends on the answer already being on the
+// screen when it becomes your turn; polling you have to remember to switch on
+// is polling that is off during the pick you needed it for.
+$('#auto').onchange = e => setAuto(e.target.checked, true);
+$('#deep').onchange = e => {
+  const d = STATE.draft;
+  if (e.target.checked) { if (d && d.my_turn) loadEngine(d); }
+  else { const el = $('#agree'); if (el) { el.className = 'agree pending'; el.textContent = 'engine: off'; } }
 };
 
 /* --- board --------------------------------------------------------------- */
@@ -590,25 +913,45 @@ async function loadBoard(fresh=false) {
   const hide = $('#hide-taken').checked;
   const rows = b.players.filter(p => !hide || !STATE.taken.has(p.id));
   let lastTier = null;
+  // `reach` = how many picks EARLIER than the market this ordering would have
+  // you take him. It is here because the raw VORP board genuinely over-ranks
+  // kickers and defences -- they are mandatory single slots with a high
+  // replacement level, so VORP likes them while the market does not, and this
+  // league historically takes kickers ~18 picks LATER than consensus. Showing
+  // rank next to ADP was not enough; the gap has to be computed for you or the
+  // reach stays invisible. The plan and the engine are unaffected (they rank by
+  // lineup marginal value), so this column is the guard on the one surface
+  // where a human could act on the raw ordering.
   t.innerHTML = `
     <thead><tr><th>#</th><th>player</th><th>pos</th><th>tm</th><th>tier</th>
     <th style="text-align:right">proj</th><th style="text-align:right">vorp</th>
-    <th style="text-align:right">adp</th><th>flag</th></tr></thead>
+    <th style="text-align:right">adp</th><th style="text-align:right">reach</th>
+    <th>flag</th></tr></thead>
     <tbody>${rows.map((p, i) => {
       const brk = pos && lastTier !== null && p.tier !== lastTier; lastTier = p.tier;
       const flags = [];
       if (p.injury && !['ACTIVE','NORMAL'].includes(p.injury)) flags.push(`<span class="warn">${esc(p.injury)}</span>`);
       if (p.note) flags.push(`<span style="color:var(--dim)">${esc(p.note.slice(0, 60))}</span>`);
+      // Only meaningful on the unfiltered board, where row order is board rank.
+      const rank = i + 1;
+      const reach = (!pos && p.adp) ? Math.round(p.adp - rank) : null;
+      const reachCell = reach === null ? '–'
+        : (reach >= 25 ? `<span class="warn">+${reach}</span>`
+                       : (reach > 0 ? `+${reach}` : `${reach}`));
       return `<tr class="${brk ? 'tierbreak' : ''}">
-        <td class="num" style="color:var(--dim)">${i + 1}</td>
+        <td class="num" style="color:var(--dim)">${rank}</td>
         <td>${esc(p.name)}</td><td>${posTag(p.position)}</td>
         <td style="color:var(--dim)">${esc(p.team)}</td>
         <td class="num">${p.tier ?? '–'}</td>
         <td class="num">${fmt(p.projected, 0)}</td>
         <td class="num">${fmt(p.vorp, 1)}</td>
         <td class="num" style="color:var(--dim)">${p.adp ? fmt(p.adp, 0) : '–'}</td>
+        <td class="num">${reachCell}</td>
         <td>${flags.join(' ')}</td></tr>`;
     }).join('')}</tbody>`;
+  $('#board-note').textContent = b.scoring +
+    ' · "reach" = picks earlier than market ADP; amber is a 25+ reach, ' +
+    'usually a kicker or defence the plan will not actually recommend';
 }
 $('#board-pos').onchange = () => loadBoard();
 $('#board-top').onchange = () => loadBoard();
@@ -736,6 +1079,9 @@ $('#btn-save-cfg').onclick = async () => {
   await loadStatus();
   loadDraft();
   loadBoard();
+  // Start polling immediately, matching the checkbox default. Nothing about
+  // the war room should require a click before it starts working.
+  setAuto($('#auto').checked, false);
 })();
 </script>
 </body>

@@ -217,30 +217,32 @@ def tune_and_evaluate(
     base = evaluate_model(generic, store, rules, seasons, "generic (ADP only)", exclude_team)
     results.append(base.row())
 
-    best_score, best_tuning = -1.0, {"positional_weight": 0.0, "reach_weight": 0.0}
-    for pw in (0.0, 3.0, 6.0, 10.0, 15.0):
-        for rw in (0.0, 0.5, 1.0):
-            if pw == 0.0 and rw == 0.0:
-                continue  # that's the generic model, already measured
-            model = OpponentModel(
-                calibration=cal,
-                profiles=profiles,
-                use_profiles=True,
-                positional_weight=pw,
-                reach_weight=rw,
-            )
-            res = evaluate_model(
-                model, store, rules, seasons, f"pos={pw:g} reach={rw:g}", exclude_team
-            )
-            results.append(res.row())
-            # Optimise top-5: predicting the exact pick is mostly luck, but
-            # "in the small set they're choosing from" is what the simulator
-            # needs to get right.
-            if res.top5 > best_score:
-                best_score, best_tuning = res.top5, {
-                    "positional_weight": pw,
-                    "reach_weight": rw,
-                }
+    # `positional_weight` is the only knob `rank` responds to. A manager's
+    # measured reach is folded into `pick_key` at a fixed weight rather than
+    # exposed as a separate multiplier, and `noise_scale` is switched off
+    # inside `rank` by design (evaluation must be deterministic), so sweeping
+    # either here would just re-measure the same model under different labels.
+    # This used to sweep a `reach_weight` that `OpponentModel` no longer
+    # accepts, which made the whole function raise TypeError on first call.
+    best_score, best_tuning = -1.0, {"positional_weight": 0.0}
+    for pw in (0.0, 3.0, 6.0, 10.0, 15.0, 20.0):
+        if pw == 0.0:
+            continue  # that's the generic model, already measured
+        model = OpponentModel(
+            calibration=cal,
+            profiles=profiles,
+            use_profiles=True,
+            positional_weight=pw,
+        )
+        res = evaluate_model(
+            model, store, rules, seasons, f"pos={pw:g}", exclude_team
+        )
+        results.append(res.row())
+        # Optimise top-5: predicting the exact pick is mostly luck, but
+        # "in the small set they're choosing from" is what the simulator
+        # needs to get right.
+        if res.top5 > best_score:
+            best_score, best_tuning = res.top5, {"positional_weight": pw}
 
     table = pd.DataFrame(results)
     improvement = best_score - base.top5

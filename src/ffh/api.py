@@ -223,6 +223,170 @@ def draft_recommend(top: int = 8, sims: int = 250) -> dict:
     }
 
 
+@app.get("/api/draft/warroom")
+def draft_warroom(top: int = 8, horizon: int = 3) -> dict:
+    """Everything the war room needs, with NO simulation anywhere in the path.
+
+    This is the endpoint the live UI polls. `ffh draft recommend` is a genuinely
+    good answer but it costs ~0.6-2s of Monte Carlo, and a pick clock that is
+    really ~20 seconds of human decision time cannot spend it -- least of all
+    on a refresh loop that fires while you are reading. So the expensive part
+    was precomputed by `ffh draft plan --build`, and everything here is a
+    dictionary lookup plus a handful of lineup evaluations.
+
+    The one unavoidable cost is the ESPN read inside `_state()` (~2s, live by
+    design -- see data.cache_ttl_seconds), which is why the UI polls this in
+    the background continuously rather than fetching it when you land on the
+    clock. By the time it is your turn the answer is already on the screen.
+
+    `horizon` also plans the picks AFTER this one. Our longest gap is 76 -> 102,
+    twenty-five opponent picks, and knowing at 76 what is likely to survive to
+    102 is what decides whether to take the position that will be gone or the
+    one that will not.
+    """
+    from .draft.plan import DraftPlan
+    from .draft.room import read_room
+
+    cfg, b, state = _state()
+    plan = DraftPlan.load()
+
+    payload: dict[str, Any] = {
+        "pick": state.current_pick,
+        "round": state.current_round,
+        "my_turn": state.is_my_turn(),
+        "next_pick": state.next_pick_for_me(),
+        "pick_after_next": state.pick_after_next(),
+        "picks_until_my_next": state.picks_until_my_next(),
+        "target_pick": state.target_pick(),
+        "off_board": len(state.taken_ids),
+        "my_roster": [_player_dict(p) for p in state.my_roster],
+        "my_picks_remaining": [
+            p for p in state.my_pick_numbers() if p >= state.current_pick
+        ],
+        "recent": [
+            {
+                "overall": p.overall,
+                "team": str(p.team_id),
+                "player": p.player_name
+                or (b.by_id(p.player_id).name if p.player_id and b.by_id(p.player_id) else "?"),
+            }
+            for p in state.picks[-12:]
+        ],
+    }
+
+    # Who is gone, by name -- the plan stores names, ESPN and the manual log
+    # both arrive as ids, and `advise` matches case-insensitively.
+    taken = {p.name for p in b.players if p.id in state.taken_ids}
+    mine = list(state.my_roster)
+
+    if plan is None:
+        payload["plan"] = None
+        payload["plan_error"] = (
+            "No saved plan. Run `uv run ffh draft plan --build` -- without it "
+            "the war room has to fall back to the live engine, which is too "
+            "slow for a 20-second clock."
+        )
+    else:
+        current_keepers = None
+        try:
+            from .draft.keepers import evaluate_keepers, kept_player_ids
+
+            current_keepers = kept_player_ids(evaluate_keepers(b, cfg))
+        except Exception:  # noqa: BLE001 - mtime checks alone are still useful
+            current_keepers = None
+
+        # Our upcoming turns. Only the FIRST is re-scored against the roster we
+        # really hold.
+        #
+        # Re-scoring is right for the pick you are about to make and actively
+        # wrong for the ones after it. It measures what a player adds to our
+        # roster *as it stands now*, and by our next turn that roster will have
+        # grown by exactly the pick we are making here -- so it prices every
+        # later pick as though we drafted nobody in between, inflating whatever
+        # position we currently lack. Measured at pick 30 it rated Javonte
+        # Williams 71.6 against a stored prior of 28.5, purely because it
+        # assumed we still owned one running back.
+        #
+        # The stored `mean_gain` is the honest number for a future pick: it is
+        # averaged over simulated worlds in which we DID keep drafting, which
+        # is the situation a future pick is actually in.
+        upcoming = []
+        for i, overall in enumerate(payload["my_picks_remaining"][:horizon]):
+            live = i == 0 and state.is_my_turn()
+            rows = plan.advise(
+                overall, taken, top_n=top if live else top * 3,
+                my_roster=(mine or None) if live else None,
+                roster=b.roster if live else None,
+                board=b if live else None,
+            )
+            # `p_available` is P(on the board AT that pick). On the clock it has
+            # already been replaced by fact -- everyone still listed IS there,
+            # so ranking by gain alone is correct and the prior is just colour.
+            #
+            # For a pick we have not reached, ranking by gain alone is actively
+            # misleading: at pick 6 it headlines Bijan Robinson, who is there 2%
+            # of the time. What you want to know before your turn is who you can
+            # realistically expect, so those are ranked by expected gain.
+            for r in rows:
+                r["expected_gain"] = round(
+                    float(r.get("p_available", 1.0)) * float(r["mean_gain"]), 2
+                )
+            if not live:
+                rows.sort(key=lambda r: r["expected_gain"], reverse=True)
+                rows = rows[:top]
+            # Does the plan actually have an opinion here?
+            #
+            # `mean_gain` is a starting-lineup delta in VORP space, so a
+            # replacement-level player adds exactly 0 by construction. From
+            # about round 6 every remaining candidate is at or below
+            # replacement and the whole column goes flat: at picks 76 and 102
+            # all eight candidates score 0.0. The ranking is then arbitrary,
+            # and presenting its first row as "the call" would be inventing a
+            # preference the model does not have. Say so instead, and hand
+            # those picks to the live engine, whose upside term is the thing
+            # that actually discriminates once VORP has bottomed out.
+            gains = [float(r["mean_gain"]) for r in rows] or [0.0]
+            spread = max(gains) - min(gains)
+            upcoming.append({
+                "pick": overall,
+                "round": (overall - 1) // state.teams + 1,
+                "picks_away": max(0, overall - state.current_pick),
+                "discriminating": bool(max(gains) > 1.0 and spread > 1.0),
+                "top_gain": round(max(gains), 2),
+                # The rest assume the board falls as it stands, so they are a
+                # shape-of-the-board read rather than advice.
+                "speculative": not live,
+                "roster_aware": live,
+                # Which number the rows are sorted by, so the UI can label the
+                # column honestly instead of showing two different meanings
+                # under one heading.
+                "ranked_by": "gain" if live else "expected_gain",
+                "advice": rows,
+            })
+
+        payload["plan"] = {
+            "generated": plan.generated,
+            "runs": plan.runs,
+            "stale": plan.staleness(current_keepers),
+            "upcoming": upcoming,
+        }
+
+    try:
+        from .league import load_teams
+
+        with _client(cfg) as client:
+            names = {t.id: t.name for t in load_teams(client, b, cfg)}
+    except Exception:  # noqa: BLE001 - the room reads fine without names
+        names = {}
+    try:
+        payload["room"] = read_room(b, state, team_names=names).as_dict()
+    except Exception as exc:  # noqa: BLE001 - never let the room break the clock
+        log.info("room unavailable (%s)", exc)
+        payload["room"] = None
+
+    return payload
+
+
 @app.get("/api/draft/available")
 def draft_available(pos: str | None = None, top: int = 60, q: str = "") -> dict:
     _, b, state = _state()

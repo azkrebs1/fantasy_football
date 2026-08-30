@@ -232,6 +232,53 @@ def picks_from_espn(client: ESPNClient) -> tuple[list[DraftPick], dict[int, int]
     return picks, slots, in_progress
 
 
+def _seed_keeper_rosters(state, board, cfg, client, verdicts, counted: set[int]) -> None:
+    """Put each team's keeper onto that team's roster -- ours included.
+
+    A keeper is a player you already own. Two things follow, and before
+    2026-08-28 neither happened:
+
+    * He fills one of that team's starting slots, so a team that kept a
+      receiver needs one fewer. Without this the field's positional demand is
+      overstated and every survival estimate drifts with it.
+    * If the team is *us*, he belongs in `state.my_roster` from pick 1. He is
+      not in `picks` -- ESPN has only reserved the pick, not spent it -- so
+      the ordinary pick loop never sees him, and the engine spent the whole
+      pre-draft thinking we owned nothing. That directly mispriced our first
+      pick: the roster-aware plan did not know we already held an RB.
+
+    `counted` holds players already tallied from real pick rows, so a keeper
+    is not double-counted once ESPN starts publishing him as an ordinary row.
+
+    Never fatal: if the team list is unavailable we lose resolution on
+    positional need rather than failing the draft state.
+    """
+    if client is None or not verdicts:
+        return
+    try:
+        from ..league import load_teams
+
+        from .keepers import resolve_team_ids
+
+        teams = load_teams(client, board, cfg)
+        ids = resolve_team_ids([v.entry for v in verdicts], teams, cfg)
+    except Exception as exc:  # noqa: BLE001 - resolution is best-effort
+        log.info("team list unavailable for keeper seeding (%s)", exc)
+        return
+
+    mine = int(cfg.my_team_id) if cfg.my_team_id is not None else None
+    for i, v in enumerate(verdicts):
+        tid = ids.get(i)
+        if v.player is None or tid is None or v.player.id in counted:
+            continue
+        counted.add(v.player.id)
+        counts = state.team_positions.setdefault(tid, {})
+        counts[v.player.position] = counts.get(v.player.position, 0) + 1
+        if mine is not None and tid == mine:
+            if all(p.id != v.player.id for p in state.my_roster):
+                state.my_roster.append(v.player)
+
+
 def build_state(
     board: Board,
     config: Config | None = None,
@@ -281,9 +328,23 @@ def build_state(
     if espn_meta is not None:
         owned = espn_meta.picks_for(my_team_id)
         if owned:
-            state.own_picks = owned
+            # Drop the picks ESPN has reserved for our own keeper. They are
+            # ours, but we never get to choose with them -- the keeper is
+            # assigned there. Leaving them in costs twice over: the engine
+            # plans a selection we will not make, and every "will he last?"
+            # question between the pick before and the pick after is measured
+            # against a turn that never happens, so the survival window is too
+            # short exactly where the gap is longest. We hold 17 picks and make
+            # 16 selections; pick 93 is Etienne.
+            reserved = {
+                o for t, _r, o in espn_meta.reserved_keepers
+                if my_team_id is not None and t == my_team_id
+            }
+            usable = [o for o in owned if o not in reserved]
+            state.own_picks = usable or owned
 
     # Keepers are off the board before pick 1.
+    verdicts = []
     if cfg.get("keepers.enabled", True):
         try:
             verdicts = evaluate_keepers(board, cfg)
@@ -291,13 +352,42 @@ def build_state(
         except Exception as exc:  # noqa: BLE001
             log.warning("keeper parsing failed: %s", exc)
 
+    # Who owns each remaining pick, so the survival simulation knows which
+    # manager is actually on the clock between now and our turn.
+    if espn_meta is not None and espn_meta.pick_owner:
+        state.pick_owner = dict(espn_meta.pick_owner)
+
+    counted: set[int] = set()
     for pick in picks:
         if pick.player_id:
             state.taken_ids.add(int(pick.player_id))
-            if my_team_id is not None and pick.team_id == my_team_id:
-                p = board.by_id(int(pick.player_id))
-                if p:
-                    state.my_roster.append(p)
+            # What every team already holds, by position. The survival
+            # simulation reads this so a team that is full at a position stops
+            # competing for it -- see `simulate_availability`.
+            p = board.by_id(int(pick.player_id))
+            if p and pick.team_id is not None:
+                try:
+                    tid = int(pick.team_id)
+                except (TypeError, ValueError):
+                    tid = None
+                if tid is not None:
+                    counted.add(p.id)
+                    counts = state.team_positions.setdefault(tid, {})
+                    counts[p.position] = counts.get(p.position, 0) + 1
+            if my_team_id is not None and pick.team_id == my_team_id and p:
+                state.my_roster.append(p)
+
+    # A keeper is already ON that team's roster, so it fills one of their
+    # starting slots. Without this a team that kept a receiver still reads as
+    # needing two, which overstates receiver demand in the picks ahead of us
+    # and, through `team_positions`, in every survival estimate. Runs AFTER
+    # the pick loop so `counted` can suppress the double count once ESPN
+    # starts publishing keepers as ordinary pick rows.
+    if verdicts:
+        try:
+            _seed_keeper_rosters(state, board, cfg, client, verdicts, counted)
+        except Exception as exc:  # noqa: BLE001 - never fatal
+            log.info("keeper roster seeding skipped: %s", exc)
 
     # If we're tracking manually and don't know team ids, infer my picks by slot.
     if not state.my_roster and picks:

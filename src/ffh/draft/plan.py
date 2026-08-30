@@ -40,7 +40,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ..config import PROJECT_ROOT, Config, load_config
+from ..config import CONFIG_DIR, PROJECT_ROOT, Config, load_config
 from ..models import Player, RosterSettings
 from ..valuation import Board
 from ..weekly.lineup import lineup_points
@@ -91,6 +91,9 @@ class DraftPlan:
     rounds: int
     picks: dict[int, PickPlan] = field(default_factory=dict)
     tier_cliffs: dict[str, list] = field(default_factory=dict)
+    # Players kept (and therefore off the board) when this plan was simulated.
+    # Compared on read so a later declaration invalidates the plan loudly.
+    keeper_ids: list[int] = field(default_factory=list)
 
     def as_dict(self) -> dict:
         return {
@@ -100,6 +103,7 @@ class DraftPlan:
             "teams": self.teams,
             "rounds": self.rounds,
             "tier_cliffs": self.tier_cliffs,
+            "keeper_ids": sorted(self.keeper_ids),
             "picks": {str(k): v.as_dict() for k, v in sorted(self.picks.items())},
         }
 
@@ -111,7 +115,13 @@ class DraftPlan:
 
     # -- the live half -----------------------------------------------------
     def advise(
-        self, overall: int, taken_names: set[str], top_n: int = 8
+        self,
+        overall: int,
+        taken_names: set[str],
+        top_n: int = 8,
+        my_roster: list[Player] | None = None,
+        roster: RosterSettings | None = None,
+        board: Board | None = None,
     ) -> list[dict]:
         """Ranked advice for `overall`, given who is actually gone.
 
@@ -119,12 +129,47 @@ class DraftPlan:
         usable while you are on the clock. `taken_names` are matched
         case-insensitively because they arrive from ESPN, the manual log and
         the board by three different routes.
+
+        Pass `my_roster` (with `roster` and `board`) to re-score against the
+        team we ACTUALLY hold. The stored `mean_gain` is averaged over the
+        rosters we happened to have in simulation, which is the right prior the
+        night before and the wrong number on the clock: by round 7 our real
+        roster is one specific shape, and the marginal value of another running
+        back to a team already holding three is not the average over worlds
+        where we held one. Re-scoring is a handful of lineup evaluations --
+        still microseconds, still no simulation -- and it is the one thing the
+        precomputed plan cannot know in advance.
+
+        Falls back to the stored ordering when no roster is supplied, so the
+        night-before read is unchanged.
         """
         gone = {n.strip().lower() for n in taken_names}
         plan = self.picks.get(int(overall)) or self._nearest(int(overall))
         if plan is None:
             return []
         rows = [c for c in plan.candidates if c["name"].strip().lower() not in gone]
+
+        if my_roster is not None and roster is not None and board is not None:
+            base = lineup_points(my_roster, roster, VORP_SCORER)
+            pos_counts: dict[str, int] = {}
+            for p in my_roster:
+                pos_counts[p.position] = pos_counts.get(p.position, 0) + 1
+            round_no = plan.round_no
+            scored = []
+            for c in rows:
+                p = board.by_id(int(c["id"]))
+                if p is None:
+                    continue
+                gain = lineup_points([*my_roster, p], roster, VORP_SCORER) - base
+                if round_no > roster.starters_total:
+                    gain += ceiling_bonus(p, pos_counts, roster)
+                row = dict(c)
+                row["prior_gain"] = c["mean_gain"]
+                row["mean_gain"] = round(gain, 2)
+                scored.append(row)
+            if scored:
+                rows = scored
+
         rows.sort(key=lambda c: c["mean_gain"], reverse=True)
         return rows[:top_n]
 
@@ -133,6 +178,63 @@ class DraftPlan:
         if not self.picks:
             return None
         return self.picks[min(self.picks, key=lambda p: abs(p - overall))]
+
+    def staleness(
+        self, current_keepers: set[int] | None = None, path: Path | None = None
+    ) -> list[str]:
+        """Inputs that have changed since this plan was simulated.
+
+        A plan is a frozen answer to "who will be there and what are they
+        worth", and the single biggest input to that is which players are kept
+        -- a keeper is simply gone from pick 1. This league's keeper deadline
+        falls the day BEFORE the draft, so a plan built even a few hours early
+        can be answering a question about a board that no longer exists. On
+        2026-08-28 three keepers were declared and a fourth changed rounds
+        inside a 48-hour window, one of them the board's 4th-ranked player.
+
+        Keepers are compared by player id rather than by file mtime, because
+        `config/keepers.yaml` gets edited for its comments and notes far more
+        often than for its entries, and a staleness warning that fires on a
+        comment change is one that gets ignored on the day it matters.
+        Everything else is a cheap mtime check.
+        """
+        src = path or PLAN_PATH
+        warnings: list[str] = []
+
+        if current_keepers is not None:
+            if not self.keeper_ids:
+                # Written before this field existed. We cannot tell whether the
+                # keeper set moved, and "cannot tell" must not be reported as
+                # "changed" -- a warning that is wrong once is ignored twice.
+                if current_keepers:
+                    warnings.append(
+                        "an unknown keeper set (this plan predates the check; "
+                        "rebuild once to record it)"
+                    )
+            else:
+                before, now = set(self.keeper_ids), set(current_keepers)
+                if before != now:
+                    added, dropped = len(now - before), len(before - now)
+                    bits = []
+                    if added:
+                        bits.append(f"{added} newly kept")
+                    if dropped:
+                        bits.append(f"{dropped} no longer kept")
+                    warnings.append("the keeper set (" + ", ".join(bits) + ")")
+
+        if not src.exists():
+            return warnings
+        built = src.stat().st_mtime
+        for label, dep in (
+            ("config/adjustments.yaml", CONFIG_DIR / "adjustments.yaml"),
+            ("config/calibration.yaml", CONFIG_DIR / "calibration.yaml"),
+        ):
+            try:
+                if dep.exists() and dep.stat().st_mtime > built:
+                    warnings.append(label)
+            except OSError:  # noqa: PERF203 - a missing dep is simply not stale
+                continue
+        return warnings
 
     @classmethod
     def load(cls, path: Path | None = None) -> DraftPlan | None:
@@ -147,6 +249,7 @@ class DraftPlan:
             teams=int(raw.get("teams", 12)),
             rounds=int(raw.get("rounds", 17)),
             tier_cliffs=raw.get("tier_cliffs") or {},
+            keeper_ids=[int(x) for x in (raw.get("keeper_ids") or [])],
         )
         for key, val in (raw.get("picks") or {}).items():
             plan.picks[int(key)] = PickPlan(
@@ -181,9 +284,19 @@ def build_plan(
     pick_set = set(my_picks)
 
     pre_taken: set[int] = set()
+    # Our own keepers start ON our roster in every simulated world. He is a
+    # player we already own, so the marginal value of every candidate has to be
+    # measured against a lineup that already contains him -- simulating from an
+    # empty roster overstates what another back at his position is worth, which
+    # is exactly the bias the plan is supposed to be free of.
+    my_keepers: list[Player] = []
     if cfg.get("keepers.enabled", True):
         try:
-            pre_taken = kept_player_ids(evaluate_keepers(board, cfg))
+            verdicts = evaluate_keepers(board, cfg)
+            pre_taken = kept_player_ids(verdicts)
+            my_keepers = [
+                v.player for v in verdicts if v.entry.is_me and v.player is not None
+            ]
         except Exception:  # noqa: BLE001 - keepers are optional
             pre_taken = set()
 
@@ -204,8 +317,10 @@ def build_plan(
 
     for _ in range(runs):
         available = {p.id: p for p in universe}
-        my_roster: list[Player] = []
+        my_roster: list[Player] = list(my_keepers)
         pos_counts: dict[str, int] = {}
+        for kept in my_keepers:
+            pos_counts[kept.position] = pos_counts.get(kept.position, 0) + 1
         tier_alive: set[tuple[str, int]] = {
             (p.position, p.tier) for p in universe if p.tier
         }
@@ -263,6 +378,7 @@ def build_plan(
         my_picks=my_picks,
         teams=teams,
         rounds=rounds,
+        keeper_ids=sorted(pre_taken),
     )
     for i, overall in enumerate(my_picks):
         nxt = my_picks[i + 1] if i + 1 < len(my_picks) else None

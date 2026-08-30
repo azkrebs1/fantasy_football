@@ -81,8 +81,22 @@ def _simulate_survival(
     board_rank: dict[int, int],
     n_sims: int,
     seed: int,
+    seed_rosters: dict[int, dict[str, int]] | None = None,
+    team_blind: bool = False,
+    calibrate=None,
 ) -> dict[int, float]:
-    """P(each player survives the intervening picks), by Monte Carlo."""
+    """P(each player survives the intervening picks), by Monte Carlo.
+
+    `seed_rosters` starts each team's positional counts from what they had
+    ALREADY drafted, rather than from empty. `team_blind` throws the owner
+    away entirely. Both exist so the shipped engine can be measured against
+    the information it actually has -- see `compare_information`.
+
+    `calibrate` optionally maps the raw simulated rate through the survival
+    calibration curve, which is what `engine.simulate_availability` reports.
+    Left off by default: the curve is fitted FROM these raw numbers, so
+    applying it here and scoring on the same seasons is circular.
+    """
     if not team_order:
         return {p.id: 1.0 for p in available}
 
@@ -90,25 +104,27 @@ def _simulate_survival(
     for s in range(n_sims):
         rng = random.Random(seed + s)
         pool = list(available)
-        counts: dict[int, dict[str, int]] = {}
+        counts: dict[object, dict[str, int]] = {}
         gone: set[int] = set()
 
         for offset, team_id in enumerate(team_order):
             overall = start_pick + offset
+            key = f"slot{offset}" if team_blind else team_id
+            start = {} if team_blind else dict((seed_rosters or {}).get(team_id, {}))
             pick = model.choose(
                 sorted(pool, key=lambda p: (p.average_draft_position or 9999)),
-                team_id,
+                None if team_blind else team_id,
                 overall,
                 round_of.get(overall, 1),
                 rounds_total,
-                counts.setdefault(team_id, {}),
+                counts.setdefault(key, start),
                 board_rank,
                 rng,
             )
             if pick is None:
                 break
             gone.add(pick.id)
-            counts[team_id][pick.position] = counts[team_id].get(pick.position, 0) + 1
+            counts[key][pick.position] = counts[key].get(pick.position, 0) + 1
             pool = [p for p in pool if p.id != pick.id]
 
         for p in available:
@@ -128,6 +144,8 @@ def evaluate_survival(
     n_sims: int = 60,
     pool_size: int = 60,
     seed: int = 11,
+    seed_rosters: bool = True,
+    team_blind: bool = False,
 ) -> SurvivalEval:
     preds: list[float] = []
     actuals: list[int] = []
@@ -155,6 +173,10 @@ def evaluate_survival(
         # measured survival for exactly the top-of-board players the engine
         # cares most about.
         taken: set[int] = {int(r["espn_id"]) for r in rows if r.get("keeper")}
+        # What each team already holds, by position, as the draft replays.
+        # This is information a live draft always has and the shipped engine
+        # was throwing away; `seed_rosters=False` reproduces the old behaviour.
+        held: dict[int, dict[str, int]] = {}
         for idx, row in enumerate(rows):
             # Before processing this pick, if it's ours, make a prediction.
             if int(row["team_id"]) == our_team_id:
@@ -180,12 +202,18 @@ def evaluate_survival(
                                 board_rank,
                                 n_sims,
                                 seed,
+                                seed_rosters=held if seed_rosters else None,
+                                team_blind=team_blind,
                             )
                             gone_between = {int(r["espn_id"]) for r in between}
                             for p in pool:
                                 preds.append(probs.get(p.id, 1.0))
                                 actuals.append(0 if p.id in gone_between else 1)
             taken.add(int(row["espn_id"]))
+            picked = players.get(int(row["espn_id"]))
+            if picked is not None:
+                counts = held.setdefault(int(row["team_id"]), {})
+                counts[picked.position] = counts.get(picked.position, 0) + 1
 
     if not preds:
         return SurvivalEval(label, 0, float("nan"), 0.0, float("nan"), pd.DataFrame())

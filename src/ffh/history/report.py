@@ -125,9 +125,24 @@ def run_research(
             tuning["brier"] = round(res.brier, 4)
             tuning["brier_skill"] = round(res.skill, 4)
             if not res.calibration.empty:
+                # Isotonic, weighted by bin count: the observed rate per bin is
+                # noisy enough at n~60 to invert two neighbouring bins, and a
+                # survival curve that falls as raw survival rises corrupts
+                # every VONA number downstream. See `calibration.isotonic`.
+                from ..calibration import isotonic
+
                 survival_map = [
-                    [float(r["predicted"]), float(r["actual"])]
-                    for _, r in res.calibration.iterrows()
+                    [round(x, 4), round(y, 4)]
+                    for x, y in isotonic(
+                        [
+                            (float(r["predicted"]), float(r["actual"]))
+                            for _, r in res.calibration.iterrows()
+                        ],
+                        weights=[
+                            float(r.get("n", 1) or 1)
+                            for _, r in res.calibration.iterrows()
+                        ],
+                    )
                 ]
     except Exception as exc:  # noqa: BLE001 - fitting is optional, never fatal
         log.warning("opponent-model fitting skipped: %s", exc)

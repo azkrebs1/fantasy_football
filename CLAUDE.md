@@ -10,12 +10,14 @@ Python 3.12+, managed with `uv`. Run everything through `uv run`:
 ```bash
 uv run ffh doctor          # config + credentials + ESPN connectivity check
 uv run ffh demo            # full engine on synthetic data, no league needed
-uv run pytest tests/ -q    # 41 tests, all offline
+uv run pytest tests/ -q    # 46 tests, all offline
 uv run ffh research run    # re-measure constants from league history
 uv run ffh research preseason   # sleepers with a real role + handcuff map
 uv run ffh draft plan --build   # precompute the draft-day plan
 uv run ffh draft plan --at 19   # ...then read it on the clock
-uv run ffh serve           # UI at http://127.0.0.1:8765
+uv run ffh draft room      # who is left, and what the field still needs
+uv run ffh serve           # war room UI at http://127.0.0.1:8765
+uv run python scripts/validate_draft_day.py --runs 30   # does any of it work?
 ```
 
 ## Architecture
@@ -34,9 +36,13 @@ draft/         keeper math, VONA engine, Monte Carlo, live pick tracking
                scenarios.py    drafts sampled over keeper uncertainty
                trade_picks.py  prices a pick trade, two ways, paired seeds
                plan.py         precomputed draft-day plan; O(1) lookup live
+               room.py         who is left and what the field still needs
 prep.py        one-shot refresh + diff against the previous run
 weekly/        lineup optimizer, waivers, trades, briefing
-api.py + web/  local UI
+api.py + web/  local UI. `/api/draft/warroom` is the live-draft endpoint:
+               state + plan advice for the next 3 of our picks + room read, in
+               one call with NO simulation. The page polls it every 5s so the
+               answer is on screen before it is our turn.
 cli.py         `ffh ...` — the interface the agents drive
 ```
 
@@ -182,9 +188,355 @@ is a logistic ramp now (`RISK_RAMP`), guarded by
 the round they cost. Any analysis over historical drafts must remove them
 upfront or top-of-board survival is badly overstated.
 
+**Our own keeper-reserved pick is not a selection.** ESPN lists it among our
+picks (it is ours), but the keeper is assigned there, so we hold 17 picks and
+make 16. Leaving it in makes the engine plan a choice we never get, and — the
+expensive half — every survival question between the pick before and the pick
+after is measured against a turn that never happens, collapsing our longest gap
+(76 -> 102, twenty-five opponent picks) into two short ones. `build_state` and `ffh draft
+plan --build` subtract `reserved_keepers` for our own team. Relatedly,
+`build_plan` seeds `my_roster` from the `is_me` keeper verdicts: simulating
+from an empty roster measures what a candidate adds to a team owning nobody,
+which overstates another back when we already start with one.
+
+**Match teams by id, never by name — and put our own keeper on our roster.**
+Team ids are stable in this league; names are not, and managers rename in the
+days before a draft. Our team went "ChatGPT" -> "hAberZ" -> "hAZy ipa", the
+last of those two days before the 2026 draft, and every call site that mapped
+`entry.team` through a name dictionary silently dropped our own declaration.
+The failure was invisible and expensive: Etienne was still correctly taken off
+the board, but he stopped being counted *onto* `state.my_roster`, so the engine
+thought we still needed two starting running backs when we already owned one.
+`keepers.resolve_team_ids` prefers an explicit `team_id`, falls back to `is_me`
+for our block, and logs loudly rather than dropping an unmatched entry. A
+keeper is a player you already own: he fills one of that team's starting slots
+and, if he is ours, belongs in `my_roster` from pick 1 — he is not in `picks`,
+because ESPN has only reserved the pick, not spent it.
+
+**Every ESPN read is live (`data.cache_ttl_seconds: 0`).** In the days around a
+draft the league changes underneath us constantly — three keepers declared, a
+fourth changed rounds and a team renamed inside 48 hours — so a 15-minute cache
+meant a run could quietly answer from before all of it. This governs only the
+ESPN client; nflverse history (7d), the Sleeper player DB (24h) and preseason
+box scores (6h) keep their own TTLs, so it does not re-download ~25MB of static
+data per run. Responses are still *written* even when `use_cache=False`, and
+`_get` falls back to that copy (reporting its age) on a network error — always
+fresh must not mean breaks-when-the-wifi-does. Cost is ~2-2.5s wall clock per
+command, which is nothing against a 90-second pick clock.
+
+**ESPN's reserved keeper round identifies the player; the surplus forecast
+does not.** ESPN reserves the *pick* a keeper costs and never names them, but
+the reserved round plus the team's roster plus last year's draft rounds usually
+pins the player exactly: filter the roster to players whose derived cost round
+equals the reserved round. On 2026-08-28 that was unique for five of seven
+reserved picks. `ffh draft forecast-keepers` ranks by surplus and *ignores the
+reserved round*, and it named the wrong player for three of those teams — it is
+for genuinely undeclared teams only. The keeper deadline in this league falls
+the day BEFORE the draft, so re-reconcile `ffh draft keepers` against `ffh
+draft order` and rebuild the plan after it passes.
+
+**After the keeper deadline, stop inferring keepers and just read the roster.**
+Once the deadline passes ESPN clears every roster down to the kept player, so
+`ffh league teams` showing exactly one player per team *is* the keeper list,
+and a team showing zero kept nobody. On 2026-08-30 all twelve teams agreed
+exactly with ESPN's reserved rounds — every rostered player's derived cost
+round equalled the round reserved, and the two teams with no reservation had
+empty rosters. That is 12/12 across two independent endpoints, which is fact
+rather than the inference the pre-deadline methods give. It matters because the
+weaker methods were wrong in both directions: the surplus forecast named the
+wrong player for three teams, and a keeper *verbally declared to us* (Luther
+Burden III at an 11th) turned out not to be the keeper at all — that team kept
+Chris Olave at a 6th, and ESPN had moved their reservation to R6 accordingly.
+Reserved-round inference is the pre-deadline tool; the roster is the
+post-deadline answer, and it wins.
+
+**Measure the room's window to `target_pick()`, not `next_pick_for_me()`.**
+Exactly the trap already documented for survival, in a second place. While you
+are on the clock `next_pick_for_me()` IS the pick you are making, so
+`range(current_pick, next_pick_for_me())` is empty and `read_room` reported
+"nothing pending" — no incoming demand, no positional runs — at the one moment
+you most need to know what the field takes before you pick again. Guarded by
+`test_the_room_reads_ahead_while_on_the_clock`.
+
+**`p_available` is P(on the board AT that pick), not "survives to your next
+pick" — and ranking a future pick by raw gain is misleading.** The stored plan
+sorts by `mean_gain`, which is right on the clock, where the filter by who is
+actually gone has already replaced the prior with fact: everyone still listed
+is demonstrably there. It is wrong for a pick you have not reached, where it
+headlines players who are almost never available — at pick 6 it recommended
+Bijan Robinson, who is there in 2% of drafts. So `/api/draft/warroom` ranks
+picks still ahead of us by `expected_gain` (= `mean_gain` × `p_available`) and
+reports which ordering it used in `ranked_by`. Two different questions, two
+different sorts; never show them under one heading.
+
+**Roster-aware re-scoring is right for the pick you are making and wrong for
+every pick after it.** `plan.advise(my_roster=...)` measures what a player adds
+to the roster *as it stands now*, but by our next turn that roster has grown by
+exactly the pick we are about to make — so applying it to a later pick prices
+that pick as though we drafted nobody in between, inflating whatever position
+we currently lack. At pick 30 it rated Javonte Williams 71.6 against a stored
+prior of 28.5, purely because it assumed we still owned one running back. The
+stored `mean_gain` is the honest number for a future pick: it is averaged over
+worlds in which we DID keep drafting. So `/api/draft/warroom` passes
+`my_roster` for the live pick only.
+
+**The draft-day benchmark must exclude our keeper-reserved pick too.**
+`scripts/validate_draft_day.py` took `meta.picks_for(my_team_id)` raw while
+`build_state` and `plan --build` both subtract the reserved pick, so it
+simulated us selecting at 93 — a pick the plan has no entry for, which sent
+`_nearest(93)` to pick 102's marginals: the right ranking for the wrong pick,
+26 selections later. Worth fixing so the harness measures the policy actually
+shipped. But it was NOT worth much: removing it moved the stored plan only
++5.2 -> +4.6, so if you are here looking for the cause of a weak plan number,
+it is the entry below, not this one.
+
+**Lineup gain goes FLAT once our starters are full, and a flat column must
+never be read as a ranking.** `mean_gain` is a starting-lineup delta in VORP
+space, so a replacement-level player adds exactly 0 by construction. Measured
+against a realistic roster at each of our picks:
+
+| our pick | roster | roster-aware max gain | stored prior max |
+|---|---|---|---|
+| 30 | 3 | 32.5 | 32.5 |
+| 43 | 4 | **21.2** | 19.5 |
+| 54 | 5 | **15.1** | 10.0 |
+| 67 | 6 | 5.1 | 4.4 |
+| **76** | **7** | **0.00** | **0.00** |
+| **102** | **8** | **0.00** | **0.00** |
+
+Two separate facts, and they are easy to conflate:
+
+1. **From pick 76 on, NOTHING in the plan discriminates.** Every candidate
+   scores 0.0 on both paths, because our starting slots are full and everyone
+   left is at or below replacement. The ordering is arbitrary. Only the live
+   engine's upside term separates candidates here.
+2. **Between 43 and 67 the roster-aware path finds value the stored prior has
+   already zeroed** — Josh Jacobs 21.2 against a stored prior of 0.00 at pick
+   43, Jaylen Warren 14.4 against 0.00 at 54. That gap is the mechanism behind
+   stored plan **+4.6 (t=1.9, not distinguishable from a cheat sheet)** versus
+   roster-aware **+17.1 (t=7.7)** and live engine **+18.4 (t=4.4)** over 30
+   paired drafts.
+
+So `/api/draft/warroom` and `ffh draft plan --at` both report
+`discriminating: false` (top gain <= 1.0 or spread <= 1.0) and refuse to name a
+player, pointing at `ffh draft recommend` instead. Keep the two in sync — an
+agent falling back to the CLI must not get a confident answer the UI would have
+declined to give.
+
+Beware testing this with a one-player roster: it leaves most starting slots
+empty, so almost anyone scores well and pick 76 looks like it discriminates
+when against a real seven-man roster it does not.
+
+This is also why the headline "+17.8 for the filtered plan" measured on the
+2026-08-28 board does not reproduce: that board had more value left late, and
+the number was never robust to a thinner one.
+
+**The survival calibration curve must be non-decreasing.** It is fitted by
+binning simulated probabilities and reading the observed rate off each bin, and
+with a few hundred historical picks over ten bins the middle bins hold n ~ 60 —
+enough noise to invert two neighbours. It really did invert: raw 0.14 mapped to
+0.446 while raw 0.353 mapped to 0.284, so the player the simulation thought
+2.5x likelier to last was *reported* 16 points less likely to, right in the
+0.15-0.35 band where waiting is a real decision. `recommend()` walks down each
+position accumulating `remaining * survival * marginal`, so an inverted curve
+mis-ranks the alternatives and corrupts VONA. Fitted with isotonic regression
+now (`calibration.isotonic`, pool-adjacent-violators weighted by bin count),
+and re-applied on read so an old calibration.yaml cannot reintroduce it. Same
+family as the `_risk_sign` cliff: a monotone relationship stored in a form that
+let noise reverse it.
+
+**The survival simulation must know what the field already holds.** It used to
+pass `team_id=None` and a fresh empty roster for every intervening pick,
+discarding the two things a live draft always knows: ESPN's schedule says who
+owns pick 20, and the picks already made say what is on their roster. Measured
+over five seasons, adding the roster state moved Brier skill 0.2579 -> 0.2660
+and pulled the 0.25-0.55 band of the calibration curve onto the diagonal
+(predicted 0.450 -> actual 0.453, against 0.446 -> 0.383 before). Knowing
+merely *who* picks, without their roster, was worth nothing (+0.0006) — the
+same verdict the opponent-profile sweep reaches, so don't reach for behavioural
+profiles when the structural constraint is what carries the information.
+Keepers are seeded into `team_positions` too, deduped by player id so they are
+not counted twice once ESPN publishes them as ordinary pick rows.
+
+**The plan's `mean_gain` is a prior, not our number.** It is averaged over the
+rosters we happened to hold in simulation, which is right the night before and
+wrong on the clock: by round 7 our roster is one specific shape and a fourth
+running back is not worth the average over worlds where we held one. Pass
+`my_roster` to `advise()` and it re-scores against the team we really have —
+a handful of lineup evaluations, ~0.8ms, still no simulation. Measured at +4.7
+lineup points over the stored ordering, winning 100% of 30 paired worlds.
+
+**And that re-scoring is what makes the stored plan safe, not a refinement.**
+Run the validation with `--noise-mult 2` — opponents twice as erratic as
+history says, i.e. a draft that breaks in ways the plan never simulated. On the
+final 2026-08-30 board:
+
+| policy | nominal | noise x2 |
+|---|---|---|
+| stored plan | +10.9 (t=3.5) | +10.6 (t=3.3) |
+| **roster-aware plan** | **+16.8 (t=7.6)** | **+15.4 (t=5.9)** |
+| live engine | +11.3 (t=3.1) | +14.8 (t=4.0) |
+
+All three now hold up under a draft twice as erratic as history says, and the
+roster-aware path is the best in both regimes — which is why it, not the stored
+ordering, is what `/api/draft/warroom` serves. Note the engine actually gains
+under noise: its upside term buys variance that pays off precisely when the
+board breaks unpredictably.
+
+*This was NOT true before the 2026-08-30 fixes.* On the same board the stored
+plan went **negative under noise (-4.8)** — following it was worse than taking
+best-available — while roster-aware managed only +9.3 and the engine +7.7 (not
+significant). Reading a frozen average over worlds that no longer resemble this
+one is what caused it. **Never benchmark a precomputed plan only in the world
+it was simulated in**, and re-run the stress case after any model change, not
+just the nominal one.
+
+**Where the edge is, measured.** Over 30 paired mock drafts from our real slot,
+against the same opponents and the same board. Final 2026-08-30 board, after
+the prior-season rate fix and the engine VORP fix, against a static
+best-available cheat sheet:
+
+| policy | vs sheet | t | win rate |
+|---|---|---|---|
+| stored plan | +10.9 | 3.5 | 80% |
+| **roster-aware plan** | **+16.8** | **7.6** | **93%** |
+| live engine | +11.3 | 3.1 | 67% |
+
+All three clear the baseline convincingly, and the edge is *not* the
+projections — every policy used the same ones. It is conditioning on who is
+actually gone and **on the roster we hold**. Run the plan and the engine
+together on the clock (`ffh draft plan --at` is ~1ms, `ffh draft recommend`
+~0.6s) and treat disagreement as information. Re-run with
+`scripts/validate_draft_day.py`.
+
+*(The earlier figures here — cheat sheet 271.6, filtered plan +17.8, roster-aware
++22.5 — were measured on the 2026-08-28 pre-deadline board and do not reproduce
+on the final one. Re-measure after any board change rather than carrying a
+headline number forward.)*
+
+**But on REAL season outcomes, no strategy clearly beats best-available — and
+that bounds every claim above.** `ffh research backtest` replays five seasons
+of this league's real drafts and scores the rosters on what players actually
+did, not on the projections they were drafted from. Over 40 runs a side from
+slot 6: vorp 1485 (+1.7% vs bpa), bpa 1459, need 1450 (-0.6%), vona 1444
+(-1.1%). Season-to-season spread is ~100 points, so anything under ~3% is
+noise, and all four are inside it.
+
+That is not a reason to throw the engine away — the harness's opponents follow
+ADP, which structurally favours best-available, so read it as "VONA is not
+proven better", not "VONA is worse". It IS a reason to keep the mock-draft
+numbers in proportion: **+17 VORP-space lineup points against projections is
+not +17 real points.** The projections are the binding constraint, and no
+amount of draft-time cleverness fixes them. When reporting the edge, say which
+of the two measurements you mean.
+
+**ADP predicts this league well, and the residual grows exactly as the model
+assumes.** Measured over five seasons of real drafts joined to consensus ADP
+(772 picks, keepers removed): Spearman between ADP and actual pick is +0.936 to
++0.945 every single season, MAE ~14 picks. The residual sd grows from ~8-12
+picks over the first 60 selections to ~23 after, which is the shape
+`calibration.adp_deviation` already encodes (3.4 at pick 1, 15.1 at 48, 22.6 at
+96). So the survival model's central assumption is sound and stable — if that
+correlation ever drops much below ~0.9, the whole survival layer needs
+refitting before anything else is trusted.
+
+Positionally, this league takes **kickers ~18 picks later** than consensus
+(median reach -18.2) and **quarterbacks ~6 later** (-6.4), while WR and TE go
+about at consensus (+1.0, +1.2). The kicker number independently confirms the
+K/D-ST board defect below: the raw board ranks them ~#40, the market says ~90,
+and this league is later still.
+
 **Filter before truncating** when picking from a candidate window. Late in a
 draft the top of the board by VORP is entirely kickers and defenses, so
 truncate-then-filter leaves nothing eligible and the fallback drafts them.
+
+**The prior season is a RATE, not a total.** `prior_points` is a season total,
+so blending it raw scored how *available* a player was last year rather than
+how well he played — and ESPN's projection has already priced the injury, so it
+was a double count that buried anyone who missed time. Malik Nabers played 4
+games in 2025 for 48.1 points, which is **12.0 a game**; ESPN projects him
+202.7 for 2026, and his 2025 rate over a full season is ~204. The raw total
+dragged his blend to 159.8 and his VORP to -0.5, putting him at board rank 87
+against ESPN 33, consensus 27 and ADP 34. Nothing about 48.1 points was a claim
+that he was bad.
+
+The check that this is not just "boost the injured": Justin Jefferson played
+17 games at 9.4 a game. His prior is low on *rate*, which is real signal, and
+rate-adjusting leaves him exactly where he was. Two corrections are needed
+together — extrapolate the rate to a full season, and **shrink the weight by
+games played** (`games / (games + 6)`), so a four-game sample cannot carry a
+full season's authority.
+
+Games come from ESPN's own `statId 210`, already on every season stat line
+(verified against nflverse for 2025: Nabers 4, Wilson 8, Nacua 16, Jefferson
+17). Controlled by `model.prior_season_rate_adjusted`, enabled 2026-08-30.
+Measured against two yardsticks it was NOT tuned on — ESPN's own draft rank at
+the top of each position, and a third-party consensus top 50 — **10 of 11
+metrics improved and one was flat**: ESPN WR top 40 spearman 0.883 -> 0.940,
+QB top 40 0.897 -> 0.968, RB top 40 0.930 -> 0.950, consensus top 50 0.724 ->
+0.813, consensus mean rank error 13.1 -> 9.1 ranks. **Changing it moves the
+board, so rebuild the plan after touching it.**
+
+**The engine must score over replacement too — it was the last place still
+using raw points.** `recommend()` called `marginal_value(...)` with no scorer,
+so its marginals were RAW lineup points while the mock, the plan and the
+scenario engine all used `VORP_SCORER`. Raw totals are dominated by the
+~110-point spread between quarterbacks, which every team pays regardless and no
+draft decision controls — the exact failure `VORP_SCORER` was written for, and
+its docstring already named the symptom ("made the greedy take Josh Allen (368
+raw, 67 over replacement) ahead of Bijan Robinson (320 raw, 133 over
+replacement) at every single pick 6"). The mock was fixed; the engine was not.
+
+It stayed latent for a subtle reason worth remembering: `next_best[pos]` is
+computed over the top `pool_size` of the board only. While several
+quarterbacks sat inside that window they cancelled each other out. The moment
+exactly ONE did, his VONA collapsed to `(1 - survival) * marginal`, and on a
+raw marginal of ~368 even a 2% chance of losing him is worth 7.7 points —
+enough to buy a quarterback at pick 6 in a one-QB league, in 100% of simulated
+drafts. **Cost when it surfaced: -45.1 lineup points against a static cheat
+sheet over 30 paired drafts (t = -9.3), a 3% win rate.**
+
+What surfaced it was an unrelated improvement (the prior-season rate fix) that
+compressed QB VORP and pushed the other quarterbacks out of the candidate
+window. So a latent scoring bug was exposed by a change that was itself
+correct — which is the argument for re-running
+`scripts/validate_draft_day.py` after ANY board change, not just after
+plan changes. Guarded now by
+`test_the_engine_scores_over_replacement_not_raw`.
+
+**Do not measure agreement with an outside ranking over the whole tail.**
+Within-position Spearman across all 257 receivers reads +0.959, which sounds
+like near-perfect agreement and means almost nothing: ordering WR1 above WR200
+is trivial, so a 54-rank miss on a top-30 receiver barely moves it. That number
+hid the Nabers defect above completely. Restricted to ESPN's top 40 at the
+position — the part that actually decides picks — the same comparison read
+0.883. Always cut the comparison to the top of the board.
+
+**We agree with ESPN on players and disagree on positions — by design, except
+for K/D-ST, where the raw board is simply wrong.** Validated 2026-08-30 against
+ESPN's own PPR draft rank over all 700 ranked players. *Within* position the
+two orderings are nearly the same — Spearman **RB +0.947, WR +0.959, TE +0.972,
+QB +0.946** — which is the expected result and the reassuring one: we are not
+trying to out-analyse ESPN on talent, and if these ever fall much below ~0.9,
+suspect a scoring or projection bug rather than an insight. Overall agreement
+is lower (+0.839, median gap 5 in our top 24) because VORP prices positional
+scarcity and a flat overall rank does not.
+
+The exception is a genuine defect in the raw ordering: **our top 50 contains
+five K/D-ST; ESPN's contains none.** Texans D/ST sits at our #31 against ESPN
+#179 and a market ADP of 90; Brandon Aubrey at #42 against ADP 87. VORP does
+this because K and D/ST are mandatory single starting slots with a high
+replacement level, and kicker projections carry almost no year-to-year signal
+to offset it. Drafting off that ordering would be a ~50-pick reach.
+
+It does not reach the recommendations, because the plan and the engine rank by
+**lineup marginal value**, not raw board rank — a kicker adds nothing to a
+lineup that still has no RB2. Verified: no K or D/ST appears in the plan's
+top-8 at any of our picks until 187 and 198, the last two rounds, which is
+exactly right. So the defect is confined to the raw `board`/Board-tab
+ordering, and that is the one surface where a human could act on it. Do not
+"fix" it by special-casing K/D-ST in VORP — fix it, if ever, by reporting board
+rank alongside ADP so the reach is visible.
 
 **Backtest integrity:** in history/backtest.py, in-draft decisions must read the
 `expected` key and only the final score may read `points`. Mixing them leaks

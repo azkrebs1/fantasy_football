@@ -321,14 +321,23 @@ def build_board(
     if preseason:
         log.info("preseason injury weights in force (week 1 not yet played)")
 
+    # Should the prior season be read as a RATE rather than a raw total?
+    # Off by default -- see `_prior_rate_adjusted` for the full argument and
+    # for why turning it on requires a plan rebuild.
+    rate_prior = bool(cfg.get("model.prior_season_rate_adjusted", False))
+
     for p in players:
         p.projected_points = _score_season(p, rules, cfg.season, projected=True)
         p.prior_points = _score_season(p, rules, cfg.season - 1, projected=False)
 
         # Blend. Prior season is only meaningful if the player actually played.
         if p.prior_points > 0:
-            base = (w_espn * p.projected_points + w_prior * p.prior_points) / (
-                w_espn + w_prior
+            if rate_prior:
+                prior_term, w_p = _prior_rate_adjusted(p, cfg, w_prior)
+            else:
+                prior_term, w_p = p.prior_points, w_prior
+            base = (w_espn * p.projected_points + w_p * prior_term) / (
+                w_espn + w_p
             )
         else:
             base = p.projected_points
@@ -415,6 +424,59 @@ def _score_season(p: Player, rules: ScoringRules, season: int, projected: bool) 
     if line is None:
         return 0.0
     return round(rules.score_line(line, p.position), 2)
+
+
+# ESPN's own games-played counter, carried on every season stat line. Verified
+# 2026-08-30 against nflverse for the 2025 season (Nabers 4, Wilson 8,
+# Nacua 16, Jefferson 17 -- all matched).
+GAMES_PLAYED_STAT = "210"
+NFL_SEASON_GAMES = 17
+# Games of prior season needed before the rate is trusted at half weight.
+# 4 games -> 0.40 of the nominal prior weight, 8 -> 0.57, 17 -> 0.74.
+PRIOR_RATE_SHRINK = 6.0
+
+
+def _prior_rate_adjusted(p: Player, config: Config, w_prior: float) -> tuple[float, float]:
+    """The prior season as a RATE extrapolated to a full year, plus the weight
+    it has earned. Returns (prior_term, weight).
+
+    `prior_points` is a season TOTAL, so blending it raw penalises how
+    AVAILABLE a player was last year rather than how well he played -- and
+    ESPN's projection has already priced the injury. The result is a double
+    count that buries anyone who missed time:
+
+        Malik Nabers   2025: 4 games, 48.1 pts, 12.0 per game
+                       ESPN 2026 projection: 202.7
+                       blended down to 159.8 -> VORP -0.5 -> board rank 87,
+                       against ESPN rank 33, consensus 27 and ADP 34.
+
+    At his 2025 rate over a full season he scores ~204, i.e. almost exactly
+    what ESPN projects. Nothing about 48.1 points is a claim that he is bad; it
+    is a claim that he played four games.
+
+    The contrast that proves this is not just "boost injured players": Justin
+    Jefferson played 17 games at 9.4 per game. His prior is low on RATE, which
+    is real signal, and rate-adjusting leaves him where he is.
+
+    Two corrections, both needed:
+      * extrapolate the rate to a full season, so the term measures production
+        rather than availability;
+      * shrink the WEIGHT by games played, because four games is a small and
+        noisy sample and should not carry a full season's authority.
+    """
+    line = p.season_actual(config.season - 1)
+    if line is None:
+        return p.prior_points, w_prior
+    games = float(line.stats.get(GAMES_PLAYED_STAT) or 0.0)
+    if games <= 0:
+        # No games counter (rare, and true of K/D-ST in some seasons). Fall
+        # back to the raw total rather than inventing a rate.
+        return p.prior_points, w_prior
+    games = min(games, NFL_SEASON_GAMES)
+    rate = p.prior_points / games
+    full_season = rate * NFL_SEASON_GAMES
+    weight = w_prior * (games / (games + PRIOR_RATE_SHRINK))
+    return full_season, weight
 
 
 def upside_score(player: Player, config: Config) -> float:

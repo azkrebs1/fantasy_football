@@ -196,7 +196,7 @@ def prep(
     report means nothing moved and the plan still stands.
     """
     from .draft.keeper_predict import forecast_keepers, render_forecast
-    from .draft.keepers import load_keeper_entries
+    from .draft.keepers import load_keeper_entries, resolve_team_ids
     from .league import load_teams
     from .prep import diff_against_last, render_diff
 
@@ -211,11 +211,11 @@ def prep(
         teams = load_teams(client, board, cfg)
 
     declared: dict[int, str] = {}
-    by_name = {t.name.strip().lower(): t.id for t in teams}
-    for entry in load_keeper_entries():
-        tid = by_name.get(entry.team.strip().lower())
-        if tid is not None:
-            declared[tid] = entry.player_name
+    # Resolve by team id, not name -- names get changed hours before a draft
+    # and a silent miss here drops a real declaration. See resolve_team_ids.
+    entries = load_keeper_entries()
+    for i, tid in resolve_team_ids(entries, teams, cfg).items():
+        declared[tid] = entries[i].player_name
 
     diff = diff_against_last(board, sorted(declared.values()), cfg)
     console.print(render_diff(diff))
@@ -484,7 +484,7 @@ def draft_forecast_keepers(
     """
     cfg, board = _board()
     from .draft.keeper_predict import forecast_keepers, render_forecast
-    from .draft.keepers import load_keeper_entries
+    from .draft.keepers import load_keeper_entries, resolve_team_ids
     from .league import load_teams
 
     with ESPNClient(cfg) as client:
@@ -492,11 +492,11 @@ def draft_forecast_keepers(
 
     # Anything already declared in keepers.yaml is fact, not forecast.
     declared: dict[int, str] = {}
-    by_name = {t.name.strip().lower(): t.id for t in teams}
-    for entry in load_keeper_entries():
-        tid = by_name.get(entry.team.strip().lower())
-        if tid is not None:
-            declared[tid] = entry.player_name
+    # Resolve by team id, not name -- names get changed hours before a draft
+    # and a silent miss here drops a real declaration. See resolve_team_ids.
+    entries = load_keeper_entries()
+    for i, tid in resolve_team_ids(entries, teams, cfg).items():
+        declared[tid] = entries[i].player_name
 
     forecast = forecast_keepers(board, teams, cfg, declared=declared)
 
@@ -552,6 +552,36 @@ def draft_status() -> None:
     nxt = state.next_pick_for_me()
     if nxt:
         console.print(f"your next pick: #{nxt} ({state.picks_until_my_next()} away)")
+
+
+@draft_app.command("room")
+def draft_room(json_out: bool = typer.Option(False, "--json")) -> None:
+    """Who is gone, who is left, and what the field still needs.
+
+    The half of the edge that is not projections. Pure arithmetic over the
+    current draft state -- no simulation -- so it is safe to read on the clock,
+    and it answers the question a static cheat sheet cannot: which position the
+    teams picking before us still have to fill, and therefore what is about to
+    disappear.
+    """
+    cfg, board = _board()
+    from .draft.live import build_state
+    from .draft.room import read_room, render
+    from .league import load_teams
+
+    names: dict[int, str] = {}
+    with ESPNClient(cfg) as client:
+        state = build_state(board, cfg, client)
+        try:
+            names = {t.id: t.name for t in load_teams(client, board, cfg)}
+        except Exception as exc:  # noqa: BLE001 - names are cosmetic
+            log.info("team names unavailable (%s)", exc)
+
+    room = read_room(board, state, names)
+    if json_out:
+        print(jsonlib.dumps(room.as_dict(), indent=2))
+        return
+    console.print(render(room, board))
 
 
 @draft_app.command("recommend")
@@ -688,6 +718,20 @@ def draft_plan(
                 meta = draft_meta_from_espn(client)
             if meta:
                 own = meta.picks_for(cfg.my_team_id) or None
+                # Our keeper-reserved pick is ours but is not a selection --
+                # ESPN assigns the keeper there. Simulating a choice at it
+                # plans a pick we never make and shortens the survival window
+                # around it. See build_state for the same filter.
+                reserved = {
+                    o for t, _r, o in meta.reserved_keepers
+                    if cfg.my_team_id is not None and t == cfg.my_team_id
+                }
+                if own and reserved:
+                    own = [o for o in own if o not in reserved] or own
+                    console.print(
+                        f"[dim]excluding keeper-reserved pick(s) "
+                        f"{sorted(reserved)} -- {len(own)} real selections[/dim]"
+                    )
         except Exception as exc:  # noqa: BLE001
             log.info("draft schedule unavailable (%s); using slot math", exc)
         console.print(f"[dim]Simulating {runs} drafts…[/dim]")
@@ -701,28 +745,95 @@ def draft_plan(
                 "[red]No saved plan. Run `ffh draft plan --build` first.[/red]"
             )
             raise typer.Exit(code=1)
+        current: set[int] | None = None
+        try:
+            from .draft.keepers import evaluate_keepers, kept_player_ids
+
+            current = kept_player_ids(evaluate_keepers(board, cfg))
+        except Exception:  # noqa: BLE001 - fall back to the mtime checks alone
+            current = None
+        stale = plan.staleness(current)
+        if stale:
+            console.print(
+                f"[yellow]WARNING: this plan predates a change to "
+                f"{', '.join(stale)}. Its simulations answer a question about "
+                "a different board -- rebuild with `ffh draft plan --build` "
+                "before trusting it.[/yellow]"
+            )
 
     if at is not None:
-        # Conditional on who is actually gone right now.
+        # Conditional on who is actually gone right now, and on the roster we
+        # actually hold. Still a lookup plus a handful of lineup evaluations --
+        # no simulation, so it stays usable on the clock.
         taken: set[str] = set()
+        mine: list = []
         try:
             with ESPNClient(cfg) as client:
                 state = build_state(board, cfg, client)
             taken = {
                 p.name for p in board.players if p.id in state.taken_ids
             }
+            mine = list(state.my_roster)
         except Exception as exc:  # noqa: BLE001 - the prior is still useful
             log.info("live state unavailable (%s); showing the prior", exc)
-        rows = plan.advise(at, taken)
+            # ESPN is optional here: the manual log alone still tells us who is
+            # gone, and on draft day that is the fallback that matters.
+            try:
+                from .draft.live import load_manual_log
+
+                logged = load_manual_log()
+                taken = {
+                    p.name
+                    for p in board.players
+                    if p.id in {int(x.player_id) for x in logged if x.player_id}
+                }
+            except Exception:  # noqa: BLE001
+                pass
+
+        rows = plan.advise(
+            at, taken, my_roster=mine or None, roster=board.roster, board=board
+        )
+        # Does the plan have an opinion at all here?
+        #
+        # `mean_gain` is a starting-lineup delta in VORP space, so a
+        # replacement-level player scores exactly 0 by construction. From about
+        # round 6 every remaining candidate is at or below replacement and the
+        # column goes flat -- at our picks 76 and 102 every candidate scores
+        # 0.0 and the ordering below is arbitrary. Reading the top row off it
+        # is inventing a preference the model does not hold, so say so. The
+        # same flag is on `/api/draft/warroom`; keep the two consistent, since
+        # an agent falling back to this command must not get a confident answer
+        # the UI would have refused to give.
+        gains = [float(r["mean_gain"]) for r in rows] or [0.0]
+        discriminating = max(gains) > 1.0 and (max(gains) - min(gains)) > 1.0
+
         if json_out:
             print(jsonlib.dumps({"pick": at, "off_board": len(taken),
+                                 "my_roster": [p.name for p in mine],
+                                 "discriminating": discriminating,
+                                 "top_gain": round(max(gains), 2),
                                  "advice": rows}, indent=2))
             return
-        console.print(f"[bold]Pick {at}[/bold] -- {len(taken)} players off the board")
+        console.print(
+            f"[bold]Pick {at}[/bold] -- {len(taken)} players off the board"
+            + (f", {len(mine)} on our roster" if mine else "")
+        )
+        if not discriminating:
+            console.print(
+                "[yellow]The plan has NO PREFERENCE at this pick.[/yellow] Every "
+                f"candidate is replacement level (best gain {max(gains):.1f}), so "
+                "the order below is arbitrary -- treat it as a shortlist, not a "
+                "ranking, and use `ffh draft recommend`, whose upside term still "
+                "discriminates here."
+            )
         for r in rows:
+            prior = (
+                f"  (prior {r['prior_gain']:+.1f})" if "prior_gain" in r else ""
+            )
             console.print(
                 f"  {r['name']:<24} {r['position']:<4} t{r['tier']:<2} "
-                f"gain {r['mean_gain']:6.1f}   prior avail {r['p_available']:.0%}"
+                f"gain {r['mean_gain']:6.1f}   prior avail "
+                f"{r['p_available']:.0%}{prior}"
             )
         return
 
@@ -746,7 +857,7 @@ def draft_scenarios(
     """
     cfg, board = _board()
     from .draft.keeper_predict import forecast_keepers
-    from .draft.keepers import load_keeper_entries
+    from .draft.keepers import load_keeper_entries, resolve_team_ids
     from .draft.scenarios import render, run_scenarios
     from .league import load_teams
 
@@ -754,11 +865,11 @@ def draft_scenarios(
         teams = load_teams(client, board, cfg)
 
     declared: dict[int, str] = {}
-    by_name = {t.name.strip().lower(): t.id for t in teams}
-    for entry in load_keeper_entries():
-        tid = by_name.get(entry.team.strip().lower())
-        if tid is not None:
-            declared[tid] = entry.player_name
+    # Resolve by team id, not name -- names get changed hours before a draft
+    # and a silent miss here drops a real declaration. See resolve_team_ids.
+    entries = load_keeper_entries()
+    for i, tid in resolve_team_ids(entries, teams, cfg).items():
+        declared[tid] = entries[i].player_name
 
     forecast = forecast_keepers(board, teams, cfg, declared=declared)
     console.print(f"[dim]Running {runs} drafts with sampled keepers…[/dim]")

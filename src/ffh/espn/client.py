@@ -68,6 +68,25 @@ class DiskCache:
         except (json.JSONDecodeError, OSError):
             return None
 
+    def get_stale(self, key: str) -> tuple[Any, float] | None:
+        """The cached copy regardless of age, with its age in seconds.
+
+        Only for the network-failure path. `cache_ttl_seconds` is 0 in this
+        league -- every run pulls live -- which means there is no longer a
+        15-minute window where a dropped connection is invisible. Falling back
+        to a stale copy keeps a transient blip from taking the whole draft
+        down; the caller says out loud how old the data is, because silently
+        serving a stale board during a live draft would be far worse than
+        failing.
+        """
+        p = self._path(key)
+        if not p.exists():
+            return None
+        try:
+            return json.loads(p.read_text(encoding="utf-8")), time.time() - p.stat().st_mtime
+        except (json.JSONDecodeError, OSError):
+            return None
+
     def set(self, key: str, value: Any) -> None:
         try:
             self._path(key).write_text(json.dumps(value), encoding="utf-8")
@@ -132,6 +151,19 @@ class ESPNClient:
         try:
             resp = self._client.get(url, params=params, headers=headers or {})
         except httpx.HTTPError as exc:
+            # Network trouble only. Auth and 404 fall through below and still
+            # raise -- those are configuration problems, and serving a stale
+            # board instead of surfacing them would hide the real fault.
+            stale = self.cache.get_stale(cache_key)
+            if stale is not None:
+                data, age = stale
+                log.warning(
+                    "ESPN unreachable (%s); falling back to a cached response "
+                    "that is %.0f minutes old. Numbers may be behind the draft "
+                    "room -- re-run once the connection is back.",
+                    exc, age / 60,
+                )
+                return data
             raise ESPNError(f"network error talking to ESPN: {exc}") from exc
 
         if resp.status_code in (401, 403):
@@ -154,8 +186,12 @@ class ESPNClient:
         except json.JSONDecodeError as exc:
             raise ESPNError("ESPN returned non-JSON (are cookies valid?)") from exc
 
-        if use_cache:
-            self.cache.set(cache_key, data)
+        # Always write, even when the caller asked to bypass the cache on read.
+        # `use_cache=False` means "don't show me a stale answer", not "keep no
+        # copy" -- and the live-draft poll is exactly the call that most needs
+        # a last-known-good copy to fall back on if the connection drops. Only
+        # 200s reach this line, so an error body can never poison the cache.
+        self.cache.set(cache_key, data)
         return data
 
     # -- league views ------------------------------------------------------
@@ -275,7 +311,13 @@ class ESPNClient:
             result["league_name"] = (
                 data.get("settings", {}).get("name") if isinstance(data, dict) else None
             )
-            result["teams"] = len(data.get("teams", []) or []) or None
+            # mSettings carries no `teams` array -- the count lives in
+            # settings.size. Reading only the array reported "None teams" on a
+            # perfectly healthy league, which looks like a broken connection.
+            settings = data.get("settings", {}) if isinstance(data, dict) else {}
+            result["teams"] = (
+                len(data.get("teams", []) or []) or settings.get("size") or None
+            )
         except ESPNError as exc:
             result["ok"] = False
             result["error"] = str(exc)

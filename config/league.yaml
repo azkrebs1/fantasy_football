@@ -69,11 +69,20 @@ roster:
 # ---------------------------------------------------------------------------
 draft:
   type: snake              # snake | auction
-  date: 2026-08-29T19:00:00-04:00   # confirmed by the user 2026-08-14
+  # VERIFIED 2026-08-30 against ESPN's own draftSettings.date (epoch ms
+  # 1788120000000 = 2026-08-30 16:00 local). The previous value here said the
+  # 29th at 19:00, which was a day early -- ESPN is the source of truth for
+  # this, not a value typed in from league chat.
+  date: 2026-08-30T16:00:00-04:00
   my_slot: 6               # read from ESPN's schedule (`ffh draft order`)
   rounds: 17
   auction_budget: 200      # auction only
-  # Seconds per pick -- used to decide how much compute the live engine spends.
+  # ESPN's clock, matching draftSettings.timePerSelection. NOTE: nothing in
+  # src/ reads this -- it is documentation, not a knob. The live engine's cost
+  # is fixed (~0.6s for `recommend`, ~1ms for `plan --at`), and the thing that
+  # actually has to fit the clock is the HUMAN decision, which is more like 20
+  # seconds once you have watched the pick land and read the screen. That is
+  # why the war room precomputes and polls rather than simulating on demand.
   seconds_per_pick: 90
 
 # ---------------------------------------------------------------------------
@@ -107,6 +116,36 @@ model:
   projection_sources:
     espn: 0.6            # ESPN's own projected stat lines, rescored to YOUR rules
     prior_season: 0.25   # last year's actual production, rescored
+
+  # Read the prior season as a RATE, not a raw season total.
+  #
+  # ENABLED 2026-08-30 on measured evidence. Set to false to revert -- but
+  # rebuild the plan afterwards either way, because this moves the board.
+  #
+  # `prior_points` is a season TOTAL, so blending it raw scores how AVAILABLE a
+  # player was last year rather than how well he played -- and ESPN's
+  # projection has already priced the injury. That double count buried anyone
+  # who missed time:
+  #     Malik Nabers  2025: 4 games, 48.1 pts = 12.0 per game
+  #                   ESPN 2026 projection 202.7  (=~204 at his 2025 rate)
+  #                   blended to 159.8 -> VORP -0.5 -> our rank 87,
+  #                   against ESPN 33, consensus 27, ADP 34.
+  # Nothing about 48.1 points said he was bad; it said he played four games.
+  #
+  # It is not simply "boost injured players". Justin Jefferson played 17 games
+  # at 9.4/gm -- low on RATE, which is real signal -- and he does not move.
+  #
+  # Measured against two yardsticks it was NOT tuned on, 10 of 11 improved and
+  # one was flat:
+  #     ESPN WR top 40 spearman   0.883 -> 0.940
+  #     ESPN QB top 40 spearman   0.897 -> 0.968
+  #     ESPN RB top 40 spearman   0.930 -> 0.950
+  #     consensus top 50 spearman 0.724 -> 0.813
+  #     consensus mean rank error  13.1 -> 9.1 ranks
+  # See `_prior_rate_adjusted` in valuation.py for the implementation; the
+  # weight is shrunk by games played so a 4-game sample cannot carry a full
+  # season's authority.
+  prior_season_rate_adjusted: true
 
   # How much of an agent's stated research adjustment actually lands.
   # 1.0 = a scout writing "+12%" moves the player the full 12%.
@@ -158,6 +197,22 @@ data:
   use_sleeper: true
   cache_dir: data/cache
   # Seconds before cached ESPN responses are considered stale.
-  cache_ttl_seconds: 900
+  #
+  # 0 = every run pulls live from ESPN. Set 2026-08-28 at the user's request,
+  # and it is the right setting from here on: in the days around a draft the
+  # league changes underneath us constantly -- three keepers were declared, a
+  # fourth changed rounds, and our own team was renamed, all inside 48 hours,
+  # and a 15-minute cache meant a run could quietly answer from before any of
+  # it. Rosters, keeper reservations, pick ownership and the draft room are
+  # all live data now.
+  #
+  # This only governs the ESPN client. nflverse history (7 days), the Sleeper
+  # player DB (24h) and preseason box scores (6h) keep their own TTLs, so this
+  # does NOT re-download ~25MB of static data every run.
+  #
+  # Responses are still written to disk, and `_get` falls back to that copy
+  # (saying how old it is) if the network drops -- so "always fresh" does not
+  # mean "breaks when the wifi does".
+  cache_ttl_seconds: 0
   # During a live draft, poll ESPN this often (seconds).
   live_poll_seconds: 5

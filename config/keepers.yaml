@@ -1,5 +1,5 @@
 # ============================================================================
-# KEEPERS  --  the one thing the ESPN API cannot tell us. Fill this in by hand.
+# KEEPERS  --  FINAL. Reconciled against live ESPN on draft day, 2026-08-30.
 # ============================================================================
 # League rule: you keep a player TWO rounds earlier than where they were
 # drafted last season. Drafted in the 11th -> costs your 9th round pick.
@@ -7,102 +7,229 @@
 # league.yaml, so you only need to record `drafted_round` here and ffh derives
 # the cost. Use `cost_round` only to hard-override an odd case.
 #
-# Per kept player:
-#   player            name as it appears on ESPN
-#   drafted_round     the round they were drafted LAST season (null = undrafted)
-#   years_kept        consecutive seasons already kept (0 = first year kept)
-#   cost_round        OPTIONAL hard override of the computed cost
+# `team_id` is the ESPN team id and is what actually gets matched. `team` is
+# the display name, kept for readability only. Run `uv run ffh league teams`
+# for both.
 #
-# `team` should match the ESPN team name -- run `uv run ffh league teams` once
-# the league is connected to get the exact names and ids.
+# ALWAYS SET `team_id`. Team ids are stable; team names are not, and this
+# league renames constantly:
+#   2026-08-14 -> 08-26: "ChatGPT" became "hAberZ", "Doctor Eleven" became
+#                        "Martin Luther King Jr."
+#   2026-08-28:          "hAberZ" (us, id 11) became "hAZy ipa".
+#   2026-08-30:          the LEAGUE itself is now "Kid Laroi's Left Testicle".
+# A rename was once a silent, real failure: every call site mapped
+# `entry.team` through a name dictionary, so OUR OWN declaration stopped
+# resolving. Etienne was still correctly removed from the board, but he was no
+# longer counted ONTO our roster, so the engine thought we needed two starting
+# running backs when we already owned one -- which mispriced our first pick.
+# `keepers.resolve_team_ids` now prefers `team_id`, falls back to `is_me` for
+# our own block, and logs loudly instead of dropping an entry it cannot match.
 #
-# NOTE (2026-08-26): several teams renamed since 2026-08-14. "ChatGPT" is now
-# "hAberZ" (id 11, us) and "Doctor Eleven" is now "Martin Luther King Jr."
-# (id 4). Names are matched case- and whitespace-insensitively, but keep them
-# in sync with `ffh league teams` anyway.
+# ============================================================================
+# HOW THESE WERE ESTABLISHED  --  the keeper deadline has PASSED
+# ============================================================================
+# The deadline was 2026-08-29 12:00, the day before the draft. Once it passed,
+# ESPN did something it does not do beforehand: it CLEARED EVERY ROSTER DOWN TO
+# THE KEPT PLAYER. So on draft day the keepers are not inferred at all -- each
+# team's roster literally *is* its keeper, and two teams have an empty roster
+# because they kept nobody.
+#
+# That was cross-checked against ESPN's reserved keeper picks, which come from
+# a separate endpoint (the pick schedule). All twelve teams agree exactly:
+# every rostered player's derived cost round equals the round ESPN reserved,
+# and the two teams with no reservation have no rostered player. 12/12 across
+# two independent sources. These entries are FACT, not inference.
+#
+#     uv run ffh league teams     # one player per team = that team's keeper
+#     uv run ffh draft order      # the reserved round, to cross-check
+#
+# The weaker methods used before the deadline are now superseded and must not
+# be used to "correct" this file:
+#   - `ffh draft forecast-keepers` ranks by surplus and ignores the reserved
+#     round. On 2026-08-28 it named the wrong player for three teams.
+#   - Reserved-round-plus-roster inference was right, but it was inference; on
+#     2026-08-28 it left a genuine ambiguity at team 7 (Rice vs Brian Thomas).
+# Both are for the pre-deadline window only. After the deadline, read the
+# roster.
 
 teams:
-  - team: hAberZ                     # id 11, slot 6 -- us
+  - team: hAZy ipa                     # id 11, slot 6 -- us
+    team_id: 11
     is_me: true
     keeps:
       - player: Travis Etienne Jr.
-        drafted_round: 10         # -> costs an 8th (pick 91)
+        drafted_round: 10         # -> costs an 8th
         years_kept: 0
         note: >
-          Confirmed by the user 2026-08-26. ESPN has our round-8 pick (overall
-          91) reserved for a keeper, so a keeper was already declared on our
-          side; this records which player. Three players on the roster carry a
-          round-8 cost -- Etienne (drafted R10), Chris Godwin Jr. (drafted R10)
-          and Zach Ertz (undrafted) -- and `ffh draft forecast-keepers` puts
-          Etienne at 0.98 with by far the largest surplus. Recording him takes
-          him off our draftable board and stops the live engine recommending a
-          player we already own.
+          CONFIRMED 2026-08-30 against the post-deadline roster: Etienne is the
+          only player on our roster, and ESPN has our round-8 pick reserved.
+          Recording him takes him off our draftable board AND puts him on
+          `state.my_roster` from pick 1 -- he is a starting RB we already own,
+          so the engine must not price us as needing two.
+          NOTE: our round-8 pick is overall 93, not 91 -- we traded 91 away and
+          acquired 93. Same for round 7: we hold 76, not 78. Pick ownership
+          comes from ESPN's schedule, never snake math.
 
-  # --- Declared: confirmed against ESPN's reserved keeper picks -------------
+  - team: Njigba's in Paris          # id 8, slot 5
+    team_id: 8
+    keeps:
+      - player: Jaxon Smith-Njigba
+        drafted_round: 4          # -> costs a 2nd
+        years_kept: 0
+        note: >
+          CONFIRMED 2026-08-30. Sole rostered player; ESPN reserved R2 (pick
+          20). Board rank #4 overall (VORP 112.8) and gone from pick 1, which
+          pulls a genuine first-round talent down into the top of our range.
+
+  - team: Drake Maye                 # id 3, slot 12
+    team_id: 3
+    keeps:
+      - player: Chase Brown
+        drafted_round: 6          # -> costs a 4th
+        years_kept: 0
+        note: >
+          NEW 2026-08-30, and the biggest board change of draft day. Sole
+          rostered player; ESPN reserved R4 (pick 37). VORP 78.1 -- he was
+          board rank ~12 and live at our second pick, and he is now gone.
+          `forecast-keepers` had independently predicted him for this team, so
+          the roster and the forecast agree.
+
+  - team: Martin Luther King Jr.     # id 4, slot 3  (formerly "Doctor Eleven")
+    team_id: 4
+    keeps:
+      - player: Chris Olave
+        drafted_round: 8          # -> costs a 6th
+        years_kept: 0
+        note: >
+          CORRECTED 2026-08-30. This entry previously read "Luther Burden III,
+          drafted_round 13, cost_round 11 (PINNED)". That is now WRONG and must
+          not be restored. Burden was declared to us verbally on 2026-08-26 and
+          was never reserved on ESPN; on draft day this team's roster holds
+          CHRIS OLAVE alone, and ESPN moved their reservation to R6 (pick 70),
+          which is exactly Olave's derived cost (2025 draft round 8, minus 2).
+          The verbal report was simply wrong -- or the manager changed their
+          mind before the deadline. Two consequences, both real:
+            * Chris Olave (VORP 50.1) comes OFF our board.
+            * Luther Burden III goes BACK INTO the pool (board rank ~145, so
+              this half barely matters to us).
+          The old `cost_round: 11` pin is deliberately gone: Olave's round
+          derives correctly from league history and needs no override.
+
   - team: Lickin' Pickens            # id 5, slot 11
+    team_id: 5
     keeps:
       - player: George Pickens
         drafted_round: 5          # -> costs a 3rd
         years_kept: 0
         note: >
-          Declared 2026-08-26. Cross-checks clean: league history has him going
-          in round 5 of the 2025 draft, and ESPN has this team's round-3 pick
-          (overall 35) reserved for a keeper.
-
-  - team: Martin Luther King Jr.     # id 4, slot 3  (formerly "Doctor Eleven")
-    keeps:
-      - player: Luther Burden III
-        drafted_round: 13         # round 13 of the 2025 draft -- but see below
-        cost_round: 11            # PINNED. Do not remove. Reason below.
-        years_kept: 0
-        note: >
-          Declared 2026-08-26 at an 11th, and league history agrees: he went in
-          round 13 of the 2025 draft, which back-solves to the 11th exactly.
-          THE TRAP: this team did not draft him. ESPN has him as acq=ADD on
-          2025-11-12 off waivers, so ESPN's own `keeperValue` for him is 0
-          rather than 13. If anyone "corrects" drafted_round to null to match
-          ESPN, `undrafted_keeper_round: 10` minus the 2-round penalty prices
-          him at an 8th -- three rounds too cheap, and it would hand this team
-          a phantom 11th-round pick in every simulation. `cost_round: 11` pins
-          the reported truth so neither reading can drift.
-          ESPN has NOT yet reserved this team's round-11 pick, so the
-          declaration is ahead of the site -- re-check `ffh draft order` before
-          the draft.
+          CONFIRMED 2026-08-30. Sole rostered player; ESPN reserved R3 (pick
+          35). Declared 2026-08-26 and unchanged since.
 
   - team: Cock and ball Torture      # id 7, slot 9
+    team_id: 7
     keeps:
-      - player: Quinshon Judkins
-        drafted_round: 11         # -> costs a 9th
+      - player: Rashee Rice
+        drafted_round: 6          # -> costs a 4th
         years_kept: 0
-        note: "declared keeper; ESPN has their R9 pick (overall 105) reserved"
+        note: >
+          CONFIRMED 2026-08-30 -- this was the one genuine inference in the
+          pre-deadline file and it is now settled fact. Sole rostered player;
+          ESPN reserved R4 (pick 46). Brian Thomas Jr. was the alternative
+          candidate at the same cost round; he is NOT the keeper and stays in
+          the pool.
+          Note this team's reservation moved from R9 to R4 on 2026-08-28, which
+          is why Quinshon Judkins is NOT their keeper -- he is in the pool and
+          live at our picks (board rank 38, VORP 26.4).
+          `ffh draft keepers` scores this DO NOT KEEP (surplus -9.7). They kept
+          him anyway. That column is advice, not evidence.
 
   - team: The Juice is in WWE boy    # id 1, slot 4
+    team_id: 1
     keeps:
       - player: Cam Skattebo
         drafted_round: 9          # -> costs a 7th
         years_kept: 0
         note: >
-          Reported as "skat" costing a 7th, which back-solves to a 9th-round
-          pick last season. ESPN has their R7 pick (overall 76) reserved, which
-          confirms the round. Spelling matches ESPN's player pool.
+          CONFIRMED 2026-08-30. Sole rostered player; ESPN reserved R7. The
+          reserved pick is overall 78 -- which is the pick they acquired FROM
+          US.
+
+  - team: Njigba's Kryptonite        # id 2, slot 8
+    team_id: 2
+    keeps:
+      - player: Jameson Williams
+        drafted_round: 9          # -> costs a 7th
+        years_kept: 0
+        note: >
+          CONFIRMED 2026-08-30. Sole rostered player; ESPN reserved R7 (pick
+          80).
+
+  - team: Winter Soldiers            # id 10, slot 10
+    team_id: 10
+    keeps:
+      - player: Tyler Warren
+        drafted_round: 8          # -> costs a 6th
+        years_kept: 0
+        note: >
+          NEW 2026-08-30. Sole rostered player; ESPN reserved R6 (pick 63).
+          `forecast-keepers` had independently predicted him, so roster and
+          forecast agree. A starting TE off the board (VORP 19.2) thins an
+          already thin position.
+
+  - team: Jeanty in a Bottle         # id 9, slot 1
+    team_id: 9
+    keeps:
+      - player: Bucky Irving
+        drafted_round: 15         # -> costs a 13th
+        years_kept: 0
+        note: >
+          CONFIRMED 2026-08-30. Sole rostered player; ESPN reserved R13 (pick
+          145). The cheapest keeper in the league by surplus.
+
+  # --- Teams that kept NOBODY ----------------------------------------------
+  # Not an omission. Both have an empty ESPN roster after the deadline and no
+  # reserved pick, which is the same fact from two independent sources. They
+  # draft a full 17 rounds with nothing forfeited.
+  #   id 6   Poo on ur face
+  #   id 12  Rohnny Football
 
 # ---------------------------------------------------------------------------
 # Notes for the agents (free text -- read into research context)
 # ---------------------------------------------------------------------------
 notes: |
-  Each team keeps one player from the previous season, with two exceptions that
-  may keep a different number. Record those exceptions here as extra (or zero)
-  entries under their team block -- ffh does not enforce one-per-team.
+  ESPN's own settings say `keeperCount: 1` for this league, so every team keeps
+  AT MOST one player -- there are no multi-keeper exceptions, whatever the
+  league chat says. A team may still keep nobody, and two did. ffh does not
+  enforce one-per-team, so if you ever record two for one team, that is a data
+  entry error rather than a rule.
 
   Keeper cost is two rounds earlier than the round drafted.
 
-  As of 2026-08-26, four keepers are recorded here and ESPN has four picks
-  reserved (R3 Lickin' Pickens, R7 The Juice is in WWE boy, R8 hAberZ, R9 Cock
-  and ball Torture). Those two sets do NOT line up: our own R8 is reserved but
-  unrecorded, and Martin Luther King Jr.'s R11 is recorded but not yet reserved
-  on ESPN. Both are expected to resolve before the 2026-08-29 draft.
+  ===========================================================================
+  FINAL STATE -- DRAFT DAY, 2026-08-30. Keeper deadline (08-29 12:00) PASSED.
+  The draft is 2026-08-30 16:00 ET (ESPN draftSettings.date), 90s per pick.
+  ALL TEN KEEPERS ARE NOW KNOWN AND VERIFIED. The board is no longer
+  optimistic, and `ffh draft scenarios` no longer has keeper uncertainty to
+  sample over -- a single-world board is now the correct board.
+  ===========================================================================
 
-  Seven teams remain undeclared, so the board is still optimistic -- it assumes
-  players who will actually be kept are available. `ffh draft scenarios` samples
-  over that uncertainty; prefer it to a single-world board this close to the
-  draft. Re-run `/draft-prep` as declarations arrive.
+  The ten reserved picks, every one matched to its player:
+    R2  overall 20   Njigba's in Paris        -> Jaxon Smith-Njigba
+    R3  overall 35   Lickin' Pickens          -> George Pickens
+    R4  overall 37   Drake Maye               -> Chase Brown          (new)
+    R4  overall 46   Cock and ball Torture    -> Rashee Rice          (confirmed)
+    R6  overall 63   Winter Soldiers          -> Tyler Warren         (new)
+    R6  overall 70   Martin Luther King Jr.   -> Chris Olave          (CHANGED)
+    R7  overall 78   The Juice is in WWE boy  -> Cam Skattebo
+    R7  overall 80   Njigba's Kryptonite      -> Jameson Williams
+    R8  overall 93   hAZy ipa (us)            -> Travis Etienne Jr.
+    R13 overall 145  Jeanty in a Bottle       -> Bucky Irving
+  Plus id 6 and id 12, who kept nobody.
+
+  WHAT CHANGED ON DRAFT DAY, against the 2026-08-28 board:
+    OFF the board  Chase Brown (VORP 78.1), Chris Olave (50.1),
+                   Tyler Warren (19.2)
+    BACK on it     Luther Burden III (rank ~145 -- immaterial to us)
+  Chase Brown and Olave were both live in our first three picks, so the top of
+  our range is genuinely thinner than the pre-deadline plan assumed. Rebuild:
+      uv run ffh draft plan --build

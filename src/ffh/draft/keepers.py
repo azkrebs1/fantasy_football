@@ -32,6 +32,9 @@ class KeeperEntry:
     years_kept: int = 0
     cost_round_override: int | None = None
     is_me: bool = False
+    # Optional explicit ESPN team id. Names get changed days before a draft;
+    # ids do not. See `resolve_team_ids`.
+    team_id: int | None = None
 
 
 @dataclass
@@ -82,6 +85,7 @@ def load_keeper_entries(path: Any = None) -> list[KeeperEntry]:
         if not team:
             continue
         is_me = bool(team_block.get("is_me"))
+        team_id = team_block.get("team_id")
         for keep in team_block.get("keeps") or []:
             if not isinstance(keep, dict) or not keep.get("player"):
                 continue
@@ -93,9 +97,54 @@ def load_keeper_entries(path: Any = None) -> list[KeeperEntry]:
                     years_kept=int(keep.get("years_kept", 0) or 0),
                     cost_round_override=keep.get("cost_round"),
                     is_me=is_me,
+                    team_id=int(team_id) if team_id is not None else None,
                 )
             )
     return entries
+
+
+def resolve_team_ids(
+    entries: list[KeeperEntry], teams, config: Config
+) -> dict[int, int]:
+    """entry index -> ESPN team id, by id first and name only as a fallback.
+
+    Team *ids* are stable in this league; team *names* are not, and managers
+    rename in the days before a draft. On 2026-08-28 our own team went from
+    "hAberZ" to "hAZy ipa" a few hours before the draft, and every call site
+    that mapped `entry.team` through a name dictionary silently dropped our
+    declaration -- which meant our keeper was correctly taken off the board
+    but was NOT counted onto our roster, so the engine thought we still needed
+    two starting running backs when we already owned one.
+
+    Resolution order: an explicit `team_id` in keepers.yaml, then `is_me`
+    against the configured team id, then a case-folded name match. Anything
+    still unresolved is logged loudly rather than dropped in silence -- a
+    keeper that vanishes quietly is the worst possible failure here.
+    """
+    by_name = {}
+    for t in teams or []:
+        by_name[str(t.name).strip().lower()] = t.id
+    known = {t.id for t in teams or []}
+
+    out: dict[int, int] = {}
+    for i, entry in enumerate(entries):
+        tid = None
+        if entry.team_id is not None and (not known or entry.team_id in known):
+            tid = entry.team_id
+        elif entry.is_me and config.my_team_id is not None:
+            tid = int(config.my_team_id)
+        else:
+            tid = by_name.get(entry.team.strip().lower())
+        if tid is None:
+            log.warning(
+                "keeper entry for team %r (%s) matches no ESPN team -- it will "
+                "be off the board but not counted onto anyone's roster. Add a "
+                "`team_id:` to config/keepers.yaml, or fix the name.",
+                entry.team, entry.player_name,
+            )
+            continue
+        out[i] = int(tid)
+    return out
 
 
 def keeper_cost_round(entry: KeeperEntry, config: Config) -> int | None:
